@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>استوديو فكّ بثّ هوية المسيّرات Remote ID | Drone Remote ID Broadcast Decoder Studio — المبرمج مرتضى</title>
+<meta name="description" content="فكّ رسائل ASTM F3411 / Open Drone ID الحقيقية (25 بايت) من hex أو base64 أو ملف: هوية، موقع، مشغّل، خريطة ومسار وفحص اكتمال البث. Decode real ASTM F3411 Remote ID broadcasts locally. Programmer Mortada.">
+<style>
+:root{--bg:#050b14;--bg2:#0a1626;--glass:rgba(255,255,255,.055);--glass2:rgba(255,255,255,.09);--line:rgba(255,255,255,.14);--txt:#eaf6ff;--mut:#a8c4da;--acc:#22d3ee;--acc2:#818cf8;--green:#34d399;--amber:#fbbf24;--red:#fb3b57;--r:20px;--sh:0 18px 50px rgba(0,0,0,.5)}
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(1100px 600px at 85% -10%,rgba(34,211,238,.20),transparent 60%),radial-gradient(900px 550px at 5% 0%,rgba(129,140,248,.16),transparent 55%),radial-gradient(800px 500px at 50% 110%,rgba(52,211,153,.10),transparent 60%),linear-gradient(180deg,var(--bg),var(--bg2) 60%,#04080f);color:var(--txt);min-height:100vh;overflow-x:hidden}
+.wrap{max-width:1180px;margin:0 auto;padding:18px calc(16px + env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+a{color:var(--acc)}
+header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 2px 18px}
+.logo{width:72px;height:72px;flex:0 0 auto;filter:drop-shadow(0 8px 22px rgba(34,211,238,.45))}
+.logo .rotor{transform-origin:center;transform-box:fill-box;animation:spin .8s linear infinite}
+.logo .rotor.rev{animation-direction:reverse}
+.logo .bob{animation:bob 3s ease-in-out infinite}
+.logo .wave{transform-origin:center;transform-box:fill-box;animation:wave 2.2s ease-out infinite;opacity:0}
+.logo .wave.w2{animation-delay:.7s}.logo .wave.w3{animation-delay:1.4s}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-3deg)}}
+@keyframes wave{0%{transform:scale(.45);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+h1{font-size:clamp(22px,4.4vw,38px);line-height:1.25;background:linear-gradient(90deg,#fff,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);font-size:15px;margin-top:4px;max-width:820px;line-height:1.75}
+.spacer{flex:1}
+.btn{min-height:46px;appearance:none;border:1px solid var(--line);background:var(--glass2);color:var(--txt);padding:11px 18px;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;transition:transform .18s,background .18s,box-shadow .18s;display:inline-flex;align-items:center;gap:8px;font-family:inherit}
+.btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.14)}.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,#0891b2,#4f46e5);border-color:transparent;box-shadow:0 10px 30px rgba(34,211,238,.3)}
+.btn.small{padding:11px 15px;font-size:13.5px;min-height:44px;border-radius:11px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--sh);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:rise .55s ease both;margin-bottom:18px}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.dashHead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.dashHead h2{font-size:21px}
+.liveDot{width:11px;height:11px;border-radius:50%;background:#64748b}.liveDot.on{background:var(--green);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 1.8s infinite}
+@keyframes pulse{50%{transform:scale(1.35);opacity:.55}}
+.srcBadge{border:1px solid var(--amber);color:var(--amber);border-radius:99px;padding:6px 13px;font-size:12.5px;font-weight:700}
+.srcBadge.real{border-color:var(--green);color:var(--green)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px}
+.kpi{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:16px;padding:14px;transition:transform .2s,border-color .2s}
+.kpi:hover{transform:translateY(-3px);border-color:rgba(34,211,238,.6)}
+.kpi .ic{font-size:21px;display:inline-block;animation:bob 3.2s ease-in-out infinite}
+.kpi b{display:block;font-size:23px;margin:5px 0 2px;direction:ltr;unicode-bidi:isolate;word-break:break-word}.kpi span{color:var(--mut);font-size:12.5px;line-height:1.5;display:block}
+.verdict{margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:15px 17px;line-height:1.85;font-size:14.5px;background:rgba(0,0,0,.22)}
+.statGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-top:14px}
+.statGrid div{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:13px;padding:11px 13px;font-size:13px;color:var(--mut);line-height:1.6}
+.statGrid b{display:block;color:var(--txt);font-size:16px;direction:ltr;unicode-bidi:isolate;word-break:break-word}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.charts{grid-template-columns:1fr}}
+.chartBox{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.chartBox h3{font-size:15px;margin-bottom:12px;color:#cffafe}
+canvas.chart{width:100%;aspect-ratio:640/300;height:auto;display:block}
+.barRow{display:grid;grid-template-columns:118px 1fr 34px;gap:10px;align-items:center;margin:9px 0;font-size:13px}
+.barTrack{height:18px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden}
+.barFill{height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));transform-origin:left center;transition:transform .6s cubic-bezier(.22,1,.36,1)}[dir=rtl] .barFill{transform-origin:right center}
+.compassWrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#compass{width:150px;height:150px;flex:0 0 auto}
+#needle{transform-origin:75px 75px;transition:transform .6s cubic-bezier(.22,1,.36,1)}
+.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+label.f{display:block;font-weight:700;margin:0 0 8px;font-size:15px}
+select,textarea,input[type=text]{width:100%;background:rgba(3,10,20,.65);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:11px 12px;font-size:16px;font-family:inherit;min-height:44px}
+textarea{direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:16px;line-height:1.65;resize:vertical;word-break:break-all}
+select:focus,textarea:focus,input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 4px rgba(34,211,238,.2)}
+.hint{color:var(--mut);font-size:13px;line-height:1.8;margin-top:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.checks{display:grid;gap:9px;margin-top:10px}
+.check{display:flex;gap:10px;align-items:flex-start;background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:13px;padding:11px 13px;font-size:14px;line-height:1.65}
+.check .mark{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:14px}
+.check.ok .mark{background:rgba(52,211,153,.2);color:var(--green)}
+.check.no .mark{background:rgba(251,59,87,.18);color:#fda4af}
+.check.warn .mark{background:rgba(251,191,36,.18);color:var(--amber)}
+.msgCard{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:13px;animation:rise .45s ease both}
+.msgCard h3{font-size:16px;display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.tag{border:1px solid var(--acc);color:var(--acc);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800;direction:ltr}
+.tag.bad{border-color:var(--red);color:#fda4af}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin-top:12px}
+.fields div{background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:11px;padding:9px 11px;font-size:13px;color:var(--mut);line-height:1.6;word-break:break-word}
+.fields b{display:block;color:var(--txt);font-size:14.5px}
+.rawHex{direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:12px;color:var(--mut);margin-top:11px;word-break:break-all;line-height:1.7}
+.warnList{margin-top:10px;display:grid;gap:7px}
+.warnList div{border-inline-start:3px solid var(--amber);background:rgba(251,191,36,.07);padding:8px 11px;border-radius:9px;font-size:13px;line-height:1.65}
+.warnList div.sev{border-inline-start-color:var(--red);background:rgba(251,59,87,.08)}
+.log{max-height:230px;overflow:auto;display:grid;gap:8px;font-size:13px}
+.log div{background:rgba(0,0,0,.22);border-radius:11px;padding:9px 12px;line-height:1.6;border-inline-start:3px solid var(--acc);word-break:break-word}
+.log div.err{border-inline-start-color:var(--red)}.log div.ok{border-inline-start-color:var(--green)}
+.edu{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px}
+.edu .card{padding:17px;margin:0}.edu .ic{font-size:27px;display:inline-block;animation:bob 3.4s ease-in-out infinite}
+.edu h3{font-size:16px;margin:8px 0 6px}.edu p{color:var(--mut);font-size:13.5px;line-height:1.8}
+footer{margin-top:26px;text-align:center;color:var(--mut);font-size:14px;line-height:2}
+footer .contact a{display:inline-block;padding:10px 6px;margin:0 2px;font-weight:700;text-decoration:none}
+footer .contact a:hover{text-decoration:underline}
+#sabBtn{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));right:calc(22px + env(safe-area-inset-right));width:70px;height:70px;border-radius:50%;border:none;cursor:pointer;z-index:60;background:radial-gradient(circle at 32% 28%,#ff8fa3,#fb3b57 45%,#c40f35 100%);box-shadow:0 14px 36px rgba(251,59,87,.55),inset 0 -8px 18px rgba(0,0,0,.28),inset 0 8px 16px rgba(255,255,255,.35);transition:transform .2s;animation:sabFloat 3.4s ease-in-out infinite}
+#sabBtn:hover{animation:none;transform:scale(1.08)}#sabBtn:active{animation:none;transform:scale(.94)}
+@keyframes sabFloat{50%{transform:translateY(-6px)}}
+#sabBtn .eye{position:absolute;top:24px;width:15px;height:19px;background:#fff;border-radius:50%;overflow:hidden}
+#sabBtn .eye.l{left:17px}#sabBtn .eye.r{right:17px}
+#sabBtn .pupil{position:absolute;left:3.5px;top:5px;width:8px;height:9px;background:#14101f;border-radius:50%;transition:transform .12s}
+#sabPanel{position:fixed;bottom:calc(104px + env(safe-area-inset-bottom));right:calc(16px + env(safe-area-inset-right));width:min(380px,calc(100vw - 32px));height:min(540px,calc(100dvh - 130px));z-index:61;background:rgba(8,18,32,.97);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh);display:flex;flex-direction:column;overflow:hidden;animation:pop .3s cubic-bezier(.22,1.4,.36,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.82) translateY(18px)}to{opacity:1;transform:none}}
+#sabPanel.closing{animation:popOut .22s ease both}@keyframes popOut{to{opacity:0;transform:scale(.85) translateY(14px)}}
+.logo{transition:transform .25s}.logo:hover,.logo:active{transform:scale(1.07) rotate(-3deg)}
+.needleDim{opacity:.3}
+.sabHead{padding:15px 17px;background:linear-gradient(135deg,rgba(251,59,87,.30),rgba(8,145,178,.35));display:flex;align-items:center;gap:10px}
+.sabHead b{font-size:17px}.sabHead span{color:var(--mut);font-size:12px;display:block}
+#sabClose{margin-inline-start:auto;background:rgba(255,255,255,.12);border:none;color:#fff;width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:16px}
+#sabMsgs{flex:1;overflow:auto;padding:15px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:11px 14px;border-radius:16px;font-size:14px;line-height:1.8;white-space:pre-wrap;word-break:break-word;animation:rise .3s ease both}
+.msg.bot{background:rgba(255,255,255,.08);border:1px solid var(--line);align-self:flex-start;border-start-start-radius:5px}
+.msg.me{background:linear-gradient(135deg,#0891b2,#4f46e5);align-self:flex-end;border-start-end-radius:5px}
+.msg.typing{opacity:.75;font-style:italic}
+#sabChips{display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 10px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);border-radius:99px;padding:11px 14px;min-height:44px;font-size:12.5px;cursor:pointer;transition:all .18s;font-family:inherit}
+.chip:hover{border-color:var(--acc);transform:translateY(-2px)}
+.sabFoot{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.sabFoot input{flex:1;direction:inherit;text-align:inherit}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<svg class="logo" viewBox="0 0 72 72" aria-hidden="true"><g class="bob">
+<circle class="wave" cx="36" cy="38" r="17" fill="none" stroke="#22d3ee" stroke-width="2"/>
+<circle class="wave w2" cx="36" cy="38" r="17" fill="none" stroke="#818cf8" stroke-width="2"/>
+<circle class="wave w3" cx="36" cy="38" r="17" fill="none" stroke="#34d399" stroke-width="2"/>
+<g stroke="#22d3ee" stroke-width="3" stroke-linecap="round"><line x1="36" y1="38" x2="17" y2="20"/><line x1="36" y1="38" x2="55" y2="20"/><line x1="36" y1="38" x2="17" y2="56"/><line x1="36" y1="38" x2="55" y2="56"/></g>
+<g class="rotor"><ellipse cx="17" cy="18" rx="12" ry="3" fill="#a5f3fc" opacity=".9"/><ellipse cx="17" cy="18" rx="3" ry="12" fill="#22d3ee" opacity=".5"/></g>
+<g class="rotor rev"><ellipse cx="55" cy="18" rx="12" ry="3" fill="#a5f3fc" opacity=".9"/><ellipse cx="55" cy="18" rx="3" ry="12" fill="#22d3ee" opacity=".5"/></g>
+<g class="rotor rev"><ellipse cx="17" cy="58" rx="12" ry="3" fill="#a5f3fc" opacity=".9"/><ellipse cx="17" cy="58" rx="3" ry="12" fill="#22d3ee" opacity=".5"/></g>
+<g class="rotor"><ellipse cx="55" cy="58" rx="12" ry="3" fill="#a5f3fc" opacity=".9"/><ellipse cx="55" cy="58" rx="3" ry="12" fill="#22d3ee" opacity=".5"/></g>
+<rect x="27" y="31" width="18" height="14" rx="5" fill="#082f3f" stroke="#22d3ee" stroke-width="2"/>
+<circle cx="36" cy="38" r="3.4" fill="#fb3b57"/>
+</g></svg>
+<div><h1 id="hTitle"></h1><p class="sub" id="hSub"></p></div>
+<div class="spacer"></div>
+<button class="btn" id="langBtn" type="button">English</button>
+</header>
+
+<section class="card" aria-label="dashboard">
+<div class="dashHead"><span class="liveDot" id="liveDot"></span><h2 id="dashTitle"></h2><span class="srcBadge" id="srcBadge"></span></div>
+<div class="kpis" id="kpis"></div>
+<div class="verdict" id="verdict"></div>
+<div class="statGrid" id="statGrid"></div>
+<div class="charts" style="margin-top:16px">
+<div class="chartBox"><h3 id="typeTitle"></h3><div id="typeBars"></div><p class="hint" id="typeHint"></p></div>
+<div class="chartBox"><h3 id="compassTitle"></h3><div class="compassWrap">
+<svg id="compass" viewBox="0 0 150 150" role="img" aria-label="heading compass">
+<circle cx="75" cy="75" r="68" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.2)"/>
+<g fill="#a8c4da" font-size="15" font-weight="800" text-anchor="middle">
+<text id="cardN" x="75" y="24">N</text><text id="cardE" x="132" y="80">E</text><text id="cardS" x="75" y="138">S</text><text id="cardW" x="18" y="80">W</text></g>
+<g id="needle"><polygon points="75,26 84,78 75,70 66,78" fill="#22d3ee"/><polygon points="75,124 84,74 75,82 66,74" fill="#475569"/></g>
+<circle cx="75" cy="75" r="6" fill="#fb3b57"/></svg>
+<div><b id="compassVal" style="font-size:26px;direction:ltr;unicode-bidi:isolate">—</b><p class="hint" id="compassHint"></p></div>
+</div></div>
+<div class="chartBox"><h3 id="trackTitle"></h3><canvas class="chart" id="trackChart" width="640" height="300" role="img" aria-label="altitude and speed track chart"></canvas><p class="hint" id="trackHint"></p></div>
+<div class="chartBox"><h3 id="mapTitle"></h3><canvas class="chart" id="mapChart" width="640" height="300" role="img" aria-label="position scatter map"></canvas><p class="hint" id="mapHint"></p></div>
+</div>
+</section>
+
+<div class="grid">
+<section class="card">
+<h2 id="inTitle" style="font-size:19px;margin-bottom:6px"></h2>
+<p class="hint" id="inHint"></p>
+<label class="f" for="inputText" id="inLbl" style="margin-top:14px"></label>
+<textarea id="inputText" rows="7" spellcheck="false" placeholder="F2 19 05 02 12 ..."></textarea>
+<label class="f" for="fmtSel" id="fmtLbl" style="margin-top:14px"></label>
+<select id="fmtSel"><option value="auto">Auto / تلقائي</option><option value="hex">Hex</option><option value="base64">Base64</option></select>
+<div class="row">
+<button class="btn primary small" id="decodeBtn" type="button"></button>
+<button class="btn small" id="uploadBtn" type="button"></button>
+<input type="file" id="fileInput" accept=".txt,.hex,.bin,text/plain" hidden>
+<button class="btn small" id="sampleBtn" type="button"></button>
+<button class="btn small" id="clearBtn" type="button"></button>
+</div>
+<p class="hint" id="inMsg" role="status"></p>
+<h3 id="expTitle" style="font-size:16px;margin:20px 0 4px"></h3>
+<div class="row">
+<button class="btn small" id="expJsonBtn" type="button"></button>
+<button class="btn small" id="expCsvBtn" type="button"></button>
+<button class="btn small" id="copyBtn" type="button"></button>
+</div>
+<p class="hint" id="expMsg" role="status"></p>
+</section>
+
+<section class="card">
+<h2 id="compTitle" style="font-size:19px;margin-bottom:6px"></h2>
+<p class="hint" id="compHint"></p>
+<div class="checks" id="checks"></div>
+<h3 id="logTitle" style="font-size:16px;margin:20px 0 10px"></h3>
+<div class="log" id="eventLog" aria-live="polite"></div>
+</section>
+</div>
+
+<section class="card">
+<h2 id="msgTitle" style="font-size:19px;margin-bottom:6px"></h2>
+<p class="hint" id="msgHint"></p>
+<div id="msgList" style="margin-top:14px"></div>
+</section>
+
+<section class="edu" id="edu"></section>
+
+<footer>
+<div id="credit"></div>
+<div class="contact">
+<span id="contactLbl"></span>
+<a href="https://instagram.com/hd34" target="_blank" rel="noopener">Instagram @hd34</a> ·
+<a href="tel:+17633422732">+17633422732</a> ·
+<a href="tel:+447576061496">+447576061496</a>
+</div>
+</footer>
+</div>
+
+<button id="sabBtn" type="button" aria-label="Sabouna AI" aria-expanded="false"><span class="eye l"><span class="pupil"></span></span><span class="eye r"><span class="pupil"></span></span></button>
+<div id="sabPanel" hidden role="dialog" aria-label="Sabouna AI">
+<div class="sabHead"><div><b id="sabName">صابونة AI</b><span id="sabSub"></span></div><button id="sabClose" type="button" aria-label="Close">✕</button></div>
+<div id="sabMsgs" aria-live="polite"></div>
+<div id="sabChips"></div>
+<div class="sabFoot"><input type="text" id="sabInput" autocomplete="off" aria-label="Sabouna AI"><button class="btn primary small" id="sabSend" type="button"></button></div>
+</div>
+
+<script>
+"use strict";
+/*PURE-START*/
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function bytesToHex(b){return Array.from(b,x=>x.toString(16).padStart(2,"0").toUpperCase()).join(" ")}
+function hexToBytes(text){
+ if(text==null)return{error:"empty"};
+ const s=String(text).trim();if(!s)return{error:"empty"};
+ let digits="";
+ for(let i=0;i<s.length;i++){
+  const c=s[i];
+  if(/[0-9a-fA-F]/.test(c)){digits+=c;continue}
+  if(c==="x"||c==="X"){
+   if(i>0&&s[i-1]==="0"&&digits.endsWith("0")&&(i<2||/[\s:,\-._]/.test(s[i-2]))){digits=digits.slice(0,-1);continue}
+   return{error:"badhexchar",detail:c};
+  }
+  if(/[\s:,\-._]/.test(c))continue;
+  return{error:"badhexchar",detail:c};
+ }
+ if(!digits)return{error:"nohex"};
+ if(digits.length%2)return{error:"oddhex",len:digits.length};
+ const out=new Uint8Array(digits.length/2);
+ for(let i=0;i<out.length;i++)out[i]=parseInt(digits.substr(i*2,2),16);
+ return{bytes:out};
+}
+function isHexText(text){const s=String(text||"").trim();if(!s)return false;const r=hexToBytes(s);return !r.error||r.error==="oddhex"}
+function base64ToBytes(text){
+ const s=String(text||"").replace(/\s+/g,"");
+ if(!s)return{error:"empty"};
+ if(!/^[A-Za-z0-9+/=_-]+$/.test(s))return{error:"badbase64"};
+ try{const norm=s.replace(/-/g,"+").replace(/_/g,"/");
+  const bin=typeof atob==="function"?atob(norm):Buffer.from(norm,"base64").toString("binary");
+  const out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i)&255;
+  return{bytes:out};
+ }catch(e){return{error:"badbase64"}}
+}
+function plausibleOdid(b){
+ if(!b||b.length<25)return false;
+ if(packAt(b,0))return true;
+ if(b.length%25!==0)return false;
+ let known=0;const n=b.length/25;
+ for(let i=0;i<n;i++){const t=b[i*25]>>4,v=b[i*25]&15;if(t<=5&&v<=2)known++}
+ return n===1?(b[0]>>4)<=5&&((b[0]&15)<=2):known===n;
+}
+function u16le(b,o){return b[o]|(b[o+1]<<8)}
+function u32le(b,o){return (b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0}
+function i32le(b,o){return b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24)}
+function i8(v){return v>127?v-256:v}
+function decodeAlt(raw){return raw===0?null:raw*0.5-1000}
+function decodeLatLon(raw){return raw===0?null:raw/1e7}
+function validLatLon(lat,lon){return lat!==null&&lon!==null&&lat!==undefined&&lon!==undefined&&Math.abs(lat)<=90&&Math.abs(lon)<=180}
+function maxOf(a){let m=null;for(const v of a)if(v!==null&&v!==undefined&&isFinite(v)&&(m===null||v>m))m=v;return m}
+function minOf(a){let m=null;for(const v of a)if(v!==null&&v!==undefined&&isFinite(v)&&(m===null||v<m))m=v;return m}
+function textField(b,start,len){
+ let end=start+len,nonPrint=false,bytes=[],junkAfterNul=false,seenNul=false;
+ for(let i=start;i<start+len;i++){if(b[i]===0){seenNul=true;if(end===start+len)end=i;continue}if(seenNul)junkAfterNul=true}
+ for(let i=start;i<end;i++){bytes.push(b[i]);if(b[i]<32||b[i]>126)nonPrint=true}
+ let text="";
+ try{text=new TextDecoder("utf-8",{fatal:false}).decode(new Uint8Array(bytes))}catch(e){text=bytes.map(x=>String.fromCharCode(x)).join("")}
+ text=text.replace(/[\u0000-\u001f\u007f]/g,"�");
+ return{text:text,trimmed:text.trim(),nonPrintable:nonPrint,hex:bytesToHex(bytes),junkAfterNul:junkAfterNul};
+}
+function reservedWarn(b,from,to,warns){for(let i=from;i<=to;i++)if(b[i]!==0)warns.push({code:"reserved",detail:"byte "+i+" = 0x"+b[i].toString(16).toUpperCase().padStart(2,"0")})}
+const HACC=[null,18520,7408,3704,1852,926,555.6,185.2,92.6,30,10,3,1];
+const VACC=[null,150,45,25,10,3,1];
+const SACC=[null,10,3,1,0.3];
+const EU_CATEGORIES=[["غير مُعلنة","Undeclared"],["مفتوحة Open","Open"],["محددة Specific","Specific"],["معتمدة Certified","Certified"]];
+const EU_CLASSES=[["غير مُعلن","Undeclared"],["Class 0","Class 0"],["Class 1","Class 1"],["Class 2","Class 2"],["Class 3","Class 3"],["Class 4","Class 4"],["Class 5","Class 5"],["Class 6","Class 6"]];
+function euCategoryName(v,lang){return EU_CATEGORIES[v]?EU_CATEGORIES[v][lang==="ar"?0:1]:null}
+function euClassName(v,lang){return EU_CLASSES[v]?EU_CLASSES[v][lang==="ar"?0:1]:null}
+function ts2019Warns(v,w){
+ if(v===0){w.push({code:"tszero"});return}
+ const nowSec=Math.floor(Date.now()/1000)-1546300800;
+ if(v>nowSec+86400)w.push({code:"tsfuture",detail:new Date((v+1546300800)*1000).toISOString()});
+}
+function decodeMessage(b,offset){
+ offset=offset||0;const m=b.slice(offset,offset+25);
+ const type=m[0]>>4,version=m[0]&15;
+ const msg={type:type,version:version,rawHex:bytesToHex(m),offset:offset,fields:{},warnings:[]};
+ const f=msg.fields,w=msg.warnings;
+ if(version>2)w.push({code:"versionnewer",detail:String(version)});
+ if(type===0){
+  f.idType=m[1]>>4;f.uaType=m[1]&15;
+  const t=textField(m,2,20);f.uasId=t.text;f.uasIdTrimmed=t.trimmed;f.uasIdHex=t.hex;
+  if(t.nonPrintable)w.push({code:"nonprint",detail:"UAS ID"});
+  if(t.junkAfterNul)w.push({code:"junkafternul",detail:"UAS ID"});
+  if(f.idType===0)w.push({code:"idnone"});else if(f.idType>4)w.push({code:"unknownidtype",detail:String(f.idType)});
+  if(!t.trimmed)w.push({code:"idempty"});
+  reservedWarn(m,22,24,w);
+ }else if(type===1){
+  f.status=m[1]>>4;f.reservedBit=(m[1]>>3)&1;f.heightType=(m[1]>>2)&1;f.ewBit=(m[1]>>1)&1;f.speedMult=m[1]&1;
+  if(f.reservedBit)w.push({code:"reserved",detail:"Location flags bit 3"});
+  f.directionRaw=m[2];
+  if(m[2]===255){f.direction=null;w.push({code:"dirinvalid"})}
+  else{if(m[2]>179)w.push({code:"dirout",detail:"raw "+m[2]});
+   const d=m[2]+(f.ewBit?180:0);
+   if(d>360){f.direction=null;w.push({code:"dirinvalid",detail:String(d)+"°"})}else f.direction=d;}
+  f.speedHRaw=m[3];f.speedH=m[3]===255?null:(f.speedMult?m[3]*0.75+63.75:m[3]*0.25);
+  if(m[3]===255)w.push({code:"speedinvalid"});
+  f.speedVRaw=i8(m[4]);f.speedV=f.speedVRaw===126?null:f.speedVRaw*0.5;
+  if(f.speedVRaw===126)w.push({code:"vspeedinvalid"});
+  else if(f.speedVRaw===-126||Math.abs(f.speedV)>62)w.push({code:"vspeedout",detail:String(f.speedV)+" m/s"});
+  f.latRaw=i32le(m,5);f.lonRaw=i32le(m,9);f.lat=decodeLatLon(f.latRaw);f.lon=decodeLatLon(f.lonRaw);
+  if(f.lat===null)w.push({code:"posinvalid",detail:"lat"});else if(Math.abs(f.lat)>90)w.push({code:"posout",detail:"lat "+f.lat});
+  if(f.lon===null)w.push({code:"posinvalid",detail:"lon"});else if(Math.abs(f.lon)>180)w.push({code:"posout",detail:"lon "+f.lon});
+  f.altBaroRaw=u16le(m,13);f.altGeoRaw=u16le(m,15);f.heightRaw=u16le(m,17);
+  f.altBaro=decodeAlt(f.altBaroRaw);f.altGeo=decodeAlt(f.altGeoRaw);f.height=decodeAlt(f.heightRaw);
+  if(f.altBaro===null)w.push({code:"altbaroinvalid"});
+  if(f.altGeo===null)w.push({code:"altgeoinvalid"});
+  if(f.height===null)w.push({code:"heightinvalid"});
+  f.hAcc=m[19]>>4;f.vAcc=m[19]&15;f.baroAcc=m[20]>>4;f.speedAcc=m[20]&15;
+  f.hAccM=HACC[f.hAcc]!=null?HACC[f.hAcc]:null;f.vAccM=VACC[f.vAcc]!=null?VACC[f.vAcc]:null;
+  f.baroAccM=VACC[f.baroAcc]!=null?VACC[f.baroAcc]:null;f.speedAccMs=SACC[f.speedAcc]!=null?SACC[f.speedAcc]:null;
+  if(f.hAcc>=13)w.push({code:"accreserved",detail:"H "+f.hAcc});
+  if(f.vAcc>=7)w.push({code:"accreserved",detail:"V "+f.vAcc});
+  if(f.baroAcc>=7)w.push({code:"accreserved",detail:"baro "+f.baroAcc});
+  if(f.speedAcc>=5)w.push({code:"accreserved",detail:"speed "+f.speedAcc});
+  f.timestampRaw=u16le(m,21);f.timestampSecRaw=f.timestampRaw===65535?null:f.timestampRaw*0.1;
+  f.timestampSec=(f.timestampSecRaw===null||f.timestampSecRaw>=3600)?null:f.timestampSecRaw;
+  if(f.timestampRaw===65535)w.push({code:"tsinvalid"});
+  else if(f.timestampSecRaw>=3600)w.push({code:"tsout",detail:String(f.timestampSecRaw)});
+  f.tsAcc=m[23]&15;f.tsAccSec=f.tsAcc===0?null:f.tsAcc*0.1;
+  if(m[23]>>4)w.push({code:"reserved",detail:"timestamp accuracy high nibble"});
+  if(f.status===3)w.push({code:"emergency",sev:1});
+  if(f.status===4)w.push({code:"ridfailure",sev:1});
+  if(f.status>4)w.push({code:"statusunknown",detail:String(f.status)});
+  reservedWarn(m,24,24,w);
+ }else if(type===2){
+  f.authType=m[1]>>4;f.page=m[1]&15;
+  if(f.authType>5)w.push({code:"unknownauth",detail:String(f.authType)});
+  if(f.page===0){
+   f.lastPage=m[2];f.authLength=m[3];f.timestamp2019=u32le(m,4);
+   const take=Math.max(0,Math.min(17,f.authLength));
+   f.authDataHex=bytesToHex(m.slice(8,8+take));f.authHexNote=f.authLength<17?"truncated-to-declared":null;
+   if(f.lastPage>15)w.push({code:"authlastpage",detail:String(f.lastPage)});
+   const cap=17+f.lastPage*23;
+   if(f.authLength>cap)w.push({code:"authlen",detail:f.authLength+" > "+cap});
+   else{const expected=f.authLength<=17?0:Math.ceil((f.authLength-17)/23);
+    if(f.lastPage!==expected)w.push({code:"authpages",detail:"lastPage "+f.lastPage+" / length "+f.authLength});}
+   ts2019Warns(f.timestamp2019,w);
+  }else f.authDataHex=bytesToHex(m.slice(2,25));
+  w.push({code:"authnoverify"});
+ }else if(type===3){
+  f.descType=m[1]>>4;f.descReserved=m[1]&15;
+  const t=textField(m,2,23);f.text=t.text;f.textTrimmed=t.trimmed;f.textHex=t.hex;
+  if(t.nonPrintable)w.push({code:"nonprint",detail:"Self-ID"});
+  if(t.junkAfterNul)w.push({code:"junkafternul",detail:"Self-ID"});
+  if(f.descType>2)w.push({code:"unknowndesc",detail:String(f.descType)});
+  if(!t.trimmed)w.push({code:"selfidempty"});
+  if(f.descType===1)w.push({code:"emergency",sev:1});
+  if(f.descReserved)w.push({code:"reserved",detail:"Self-ID byte 1 low nibble"});
+ }else if(type===4){
+  f.operatorLocType=m[1]&3;f.classificationType=(m[1]>>2)&7;f.flagsReserved=(m[1]>>5)&7;
+  if(f.flagsReserved)w.push({code:"reserved",detail:"System flags high bits"});
+  if(f.operatorLocType>2)w.push({code:"unknownoploc",detail:String(f.operatorLocType)});
+  if(f.classificationType>1)w.push({code:"unknownclassif",detail:String(f.classificationType)});
+  f.operatorLatRaw=i32le(m,2);f.operatorLonRaw=i32le(m,6);
+  f.operatorLat=decodeLatLon(f.operatorLatRaw);f.operatorLon=decodeLatLon(f.operatorLonRaw);
+  if(f.operatorLat===null)w.push({code:"opposinvalid",detail:"lat"});else if(Math.abs(f.operatorLat)>90)w.push({code:"posout",detail:"op lat "+f.operatorLat});
+  if(f.operatorLon===null)w.push({code:"opposinvalid",detail:"lon"});else if(Math.abs(f.operatorLon)>180)w.push({code:"posout",detail:"op lon "+f.operatorLon});
+  f.areaCount=u16le(m,10);f.areaRadiusRaw=m[12];f.areaRadius=m[12]*10;
+  if(f.areaCount===0)w.push({code:"areacount0"});
+  if(f.areaRadiusRaw===0)w.push({code:"arearadius0"});
+  f.areaCeilingRaw=u16le(m,13);f.areaFloorRaw=u16le(m,15);
+  f.areaCeiling=decodeAlt(f.areaCeilingRaw);f.areaFloor=decodeAlt(f.areaFloorRaw);
+  if(f.areaCeilingRaw===0)w.push({code:"ceilingunknown"});
+  if(f.areaCeiling!==null&&f.areaFloor!==null&&f.areaCeiling<f.areaFloor)w.push({code:"ceilingbelowfloor",detail:f.areaCeiling+" < "+f.areaFloor});
+  f.euCategory=m[17]>>4;f.euClass=m[17]&15;f.euByte=m[17];
+  if(f.euCategory>3)w.push({code:"unknowneucat",detail:String(f.euCategory)});
+  if(f.euClass>7)w.push({code:"unknowneuclass",detail:String(f.euClass)});
+  if(f.classificationType!==1&&f.euByte!==0)w.push({code:"eubytenoneu",detail:"0x"+f.euByte.toString(16).toUpperCase().padStart(2,"0")});
+  f.timestamp2019=u32le(m,18);ts2019Warns(f.timestamp2019,w);
+  f.operatorAltRaw=u16le(m,22);f.operatorAlt=decodeAlt(f.operatorAltRaw);
+  if(f.operatorAlt===null)w.push({code:"opaltinvalid"});
+  reservedWarn(m,24,24,w);
+ }else if(type===5){
+  f.operatorIdType=m[1];
+  if(f.operatorIdType!==0)w.push({code:"unknownopidtype",detail:String(f.operatorIdType)});
+  const t=textField(m,2,20);f.operatorId=t.text;f.operatorIdTrimmed=t.trimmed;f.operatorIdHex=t.hex;
+  if(t.nonPrintable)w.push({code:"nonprint",detail:"Operator ID"});
+  if(t.junkAfterNul)w.push({code:"junkafternul",detail:"Operator ID"});
+  if(!t.trimmed)w.push({code:"opidempty"});
+  reservedWarn(m,22,24,w);
+ }else{f.unknownType=type;w.push({code:"unknowntype",detail:"0x"+type.toString(16).toUpperCase()})}
+ return msg;
+}
+function findOuis(b){const found=[];
+ for(let i=0;i+2<b.length;i++){
+  if(b[i]===0xFA&&b[i+1]===0x0B&&b[i+2]===0xBC)found.push({oui:"FA:0B:BC",offset:i});
+  if(b[i]===0x50&&b[i+1]===0x6F&&b[i+2]===0x9A)found.push({oui:"50:6F:9A",offset:i});
+ }return found}
+function packAt(b,i){
+ if(i+2>=b.length)return null;
+ if((b[i]>>4)!==15||b[i+1]!==25||b[i+2]===0)return null;
+ return{version:b[i]&15,count:b[i+2],total:3+b[i+2]*25,available:Math.max(0,Math.floor((b.length-i-3)/25))};
+}
+function alignedPlausible(b){
+ if(!b||b.length===0||b.length%25!==0)return false;
+ const n=b.length/25;let known=0;
+ for(let i=0;i<n;i++)if((b[i*25]>>4)<=5)known++;
+ if(n===1)return true;
+ return known>=Math.ceil(n/2);
+}
+function parseBytes(b){
+ const messages=[],warnings=[];const ouis=b?findOuis(b):[];
+ if(!b||b.length===0)return{messages:messages,warnings:[{code:"empty"}],ouis:ouis,packs:0,skipped:0};
+ let packs=0,skipped=0,skippedWarnable=0,i=0,afterPack=false,truncated=false;
+ const nextPackFrom=j=>{for(let k=j;k+2<b.length;k++)if(packAt(b,k))return k;return -1};
+ if(alignedPlausible(b)){
+  for(let k=0;k<b.length;k+=25)messages.push(decodeMessage(b,k));
+ }else{
+  while(i<b.length){
+   const p=packAt(b,i);
+   if(p){
+    packs++;afterPack=true;
+    const n=Math.min(p.count,p.available);
+    if(p.available<p.count){warnings.push({code:"packtruncated",detail:p.count+"/"+p.available,sev:1});truncated=true}
+    for(let k=0;k<n;k++){const msg=decodeMessage(b,i+3+k*25);
+     if(msg.version!==p.version)msg.warnings.push({code:"packversionmismatch",detail:"pack v"+p.version+" / msg v"+msg.version});
+     messages.push(msg);}
+    if(p.available<p.count){const partial=b.length-(i+3+n*25);if(partial>0)skipped+=partial;i=b.length;break}
+    i+=p.total;continue;
+   }
+   if((b[i]>>4)===15&&i+2<b.length&&(b[i+1]!==25||b[i+2]===0)){
+    warnings.push({code:"packinvalid",detail:"size "+b[i+1]+" / count "+b[i+2],sev:1});
+    skipped+=3;skippedWarnable+=3;i+=3;afterPack=false;continue;
+   }
+   if(i+25<=b.length&&(b[i]>>4)<=5){
+    const np=nextPackFrom(i+1);
+    if(np===-1||(np-i)%25===0){
+     if(afterPack)warnings.push({code:"packcountmismatch",detail:"extra @"+i});
+     messages.push(decodeMessage(b,i));i+=25;afterPack=false;continue;
+    }
+    skipped+=np-i;skippedWarnable+=np-i;i=np;afterPack=false;continue;
+   }
+   const np=nextPackFrom(i+1);
+   if(np!==-1){skipped+=np-i;skippedWarnable+=np-i;i=np;afterPack=false;continue}
+   const rem=b.length-i;
+   if(rem>=25){
+    const n=Math.floor(rem/25);
+    for(let k=0;k<n;k++)messages.push(decodeMessage(b,i+k*25));
+    if(rem%25){warnings.push({code:"trailing",detail:String(rem%25)});skipped+=rem%25;skippedWarnable+=rem%25}
+    i=b.length;break;
+   }
+   warnings.push({code:messages.length?"trailing":"tooshort",detail:String(rem),sev:messages.length?0:1});
+   skipped+=rem;skippedWarnable+=rem;i=b.length;break;
+  }
+ }
+ if(skippedWarnable>0&&!truncated)warnings.push({code:"skipped",detail:String(skippedWarnable)});
+ if(messages.length&&!messages.some(m=>m.type===0))warnings.push({code:"nobasic"});
+ messages.forEach((m,idx)=>m.index=idx);
+ return{messages:messages,warnings:warnings,ouis:ouis,packs:packs,skipped:skipped};
+}
+function haversineM(lat1,lon1,lat2,lon2){
+ const R=6371000,dLat=(lat2-lat1)*Math.PI/180,dLon=(lon2-lon1)*Math.PI/180;
+ const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+ return 2*R*Math.asin(Math.min(1,Math.sqrt(a)));
+}
+function analyze(messages,globalWarnings){
+ const byType={};messages.forEach(m=>byType[m.type]=(byType[m.type]||0)+1);
+ const ids=[...new Set(messages.filter(m=>m.type===0&&(m.fields.uasIdTrimmed||"").trim()).map(m=>m.fields.uasIdTrimmed.trim()))];
+ const locs=messages.filter(m=>m.type===1);
+ const fixes=locs.filter(m=>validLatLon(m.fields.lat,m.fields.lon));
+ const systems=messages.filter(m=>m.type===4);
+ const validSystems=systems.filter(m=>validLatLon(m.fields.operatorLat,m.fields.operatorLon));
+ const latestLoc=locs.length?locs[locs.length-1]:null;
+ const latestFix=fixes.length?fixes[fixes.length-1]:null;
+ const latestSys=systems.length?systems[systems.length-1]:null;
+ const latestValidSys=validSystems.length?validSystems[validSystems.length-1]:null;
+ let opDist=null;
+ if(latestFix&&latestValidSys)opDist=haversineM(latestFix.fields.lat,latestFix.fields.lon,latestValidSys.fields.operatorLat,latestValidSys.fields.operatorLon);
+ const heights=locs.map(m=>m.fields.height).filter(v=>v!==null);
+ const alts=locs.map(m=>m.fields.altGeo!==null?m.fields.altGeo:m.fields.altBaro).filter(v=>v!==null);
+ const speeds=locs.map(m=>m.fields.speedH).filter(v=>v!==null);
+ let trackDist=0,segDistTotal=0,segDtTotal=0;const segSpeeds=[],segWarnings=[];
+ for(let i=1;i<fixes.length;i++){
+  const d=haversineM(fixes[i-1].fields.lat,fixes[i-1].fields.lon,fixes[i].fields.lat,fixes[i].fields.lon);
+  trackDist+=d;
+  const t1=fixes[i-1].fields.timestampSec,t2=fixes[i].fields.timestampSec;
+  if(t1!==null&&t2!==null){let dt=t2-t1;
+   if(dt<0){if(t1>3500&&t2<300)dt+=3600;else{segWarnings.push({code:"outoforder",detail:t1+" -> "+t2});continue}}
+   if(dt>0){segSpeeds.push(d/dt);segDistTotal+=d;segDtTotal+=dt}}
+ }
+ const segAvgSpeed=segDtTotal>0?segDistTotal/segDtTotal:null;
+ const avgSpeed=speeds.length?speeds.reduce((a,b)=>a+b,0)/speeds.length:null;
+ if(segAvgSpeed!==null&&avgSpeed!==null&&avgSpeed>0){
+  const ratio=Math.max(segAvgSpeed,avgSpeed)/Math.max(0.01,Math.min(segAvgSpeed,avgSpeed));
+  if(ratio>2.5&&Math.abs(segAvgSpeed-avgSpeed)>5)segWarnings.push({code:"speedmismatch",detail:"GPS "+segAvgSpeed.toFixed(1)+" / reported "+avgSpeed.toFixed(1)+" m/s"});
+ }
+ const validBasic=messages.some(m=>m.type===0&&(m.fields.uasIdTrimmed||"").trim()&&m.fields.idType>=1&&m.fields.idType<=4);
+ const validLoc=fixes.length>0,validSys=validSystems.length>0;
+ const validOp=messages.some(m=>m.type===5&&(m.fields.operatorIdTrimmed||"").trim());
+ const present=[validBasic,validLoc,validSys,validOp];
+ const warnCount=(globalWarnings?globalWarnings.length:0)+segWarnings.length+messages.reduce((s,m)=>s+m.warnings.length,0);
+ return{total:messages.length,byType:byType,uniqueIds:ids,locCount:locs.length,fixCount:fixes.length,
+  airborne:locs.filter(m=>m.fields.status===2).length,ground:locs.filter(m=>m.fields.status===1).length,
+  emergency:locs.filter(m=>m.fields.status===3).length,
+  selfIdEmergency:messages.some(m=>m.type===3&&m.fields.descType===1),
+  ridFailure:locs.some(m=>m.fields.status===4),
+  latestLoc:latestLoc,latestFix:latestFix,latestSys:latestSys,latestValidSys:latestValidSys,opDist:opDist,
+  maxHeight:maxOf(heights),maxAlt:maxOf(alts),maxSpeed:maxOf(speeds),avgSpeed:avgSpeed,
+  trackDist:fixes.length>=2?trackDist:null,duration:segDtTotal>0?segDtTotal:null,
+  segAvgSpeed:segAvgSpeed,segMaxSpeed:maxOf(segSpeeds),segWarnings:segWarnings,
+  completeness:Math.round(present.filter(Boolean).length/4*100),
+  presentTypes:[0,1,4,5].filter((t,i)=>present[i]),
+  validBasic:validBasic,validLoc:validLoc,validSys:validSys,validOp:validOp,
+  warnCount:warnCount,fixes:fixes,locs:locs};
+}
+function csvCell(v){let s=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+function buildCsv(messages,source){
+ const lines=[["source","index","type","version","offset","uas_id","lat","lon","alt_geo_m","height_m","speed_h_ms","direction_deg","status","operator_lat","operator_lon","operator_id","self_id_text","self_id_desc_type","auth_type","auth_page","auth_data_hex","warnings","raw_hex"].join(",")];
+ messages.forEach(m=>{const f=m.fields;
+  lines.push([csvCell(source),m.index,m.type,m.version,m.offset,csvCell(f.uasIdTrimmed||f.uasId||""),f.lat==null?"":f.lat,f.lon==null?"":f.lon,
+   f.altGeo==null?"":f.altGeo,f.height==null?"":f.height,f.speedH==null?"":f.speedH,f.direction==null?"":f.direction,
+   f.status==null?"":f.status,f.operatorLat==null?"":f.operatorLat,f.operatorLon==null?"":f.operatorLon,
+   csvCell(f.operatorIdTrimmed||f.operatorId||""),csvCell(f.text||""),f.descType==null?"":f.descType,
+   f.authType==null?"":f.authType,f.page==null?"":f.page,csvCell(f.authDataHex||""),
+   csvCell(m.warnings.map(w=>w.code).join(";")),csvCell(m.rawHex)].join(","))});
+ return "\uFEFF"+lines.join("\r\n")+"\r\n";
+}
+function matchSabounaIntent(q){
+ const s=String(q||"").toLowerCase().trim();
+ const en=(...res)=>res.some(r=>r.test(s));
+ const ar=(...ws)=>ws.some(w=>s.includes(w));
+ if(en(/\bwhat is this\b/,/\bwhat does this (project|studio|tool|page) do\b/,/\babout this project\b/)||ar("شنو هذا المشروع","ما هذا المشروع","شنو هالمشروع","عن المشروع"))return"whatis";
+ if(en(/\bhow (do i|to) (use|decode|paste|upload)\b/,/\bhow to use\b/)||ar("شلون أستخدم","شلون استخدم","كيف أستخدم","كيف استخدم","طريقة الاستخدام","شلون أفك","كيف أفك"))return"howto";
+ if(en(/\bcompleteness\b/,/\bcompliance\b/,/\blegal\b/)||ar("اكتمال","مطابق","قانوني"))return"completeness";
+ if(en(/\boperator (id|identity)\b/,/\buas id\b/,/\bdrone id\b/,/\bserial\b/)||ar("هوية المشغّل","هوية المشغل","هوية الطائرة","الرقم التسلسلي"))return"ids";
+ if(en(/\boperator (position|location|where)\b/,/\bwhere is the operator\b/)||ar("موقع المشغّل","موقع المشغل","وين المشغّل","وين المشغل"))return"operatorpos";
+ if(en(/\bemergency\b/,/\brid failure\b/)||ar("طوارئ"))return"emergency";
+ if(en(/\b(speed|height|altitude)\b/)||ar("السرعة","العلو","الارتفاع"))return"speedheight";
+ if(en(/\b(latest|last) (position|location|status|fix)\b/,/\bwhere is (it|the drone)\b/,/\bcurrent (position|status)\b/)||ar("آخر موقع","اخر موقع","وين الطائرة","آخر حالة"))return"position";
+ if(en(/\bhow many\b/,/\bwarnings?\b/)||ar("كم رسالة","عدد الرسائل","كم تنبيه","التنبيهات"))return"counts";
+ if(en(/\bmessage types?\b/,/\bbasic id\b/,/\bself-id\b/)||ar("أنواع الرسائل","معنى الأنواع"))return"types";
+ if(en(/\bsample\b/,/\bsynthetic\b/)||ar("عيّنة","عينة","اصطناع"))return"sample";
+ if(en(/\bposition\b/,/\blocation\b/,/\bstatus\b/)||ar("الموقع","الحالة"))return"position";
+ return null;
+}
+/* Synthetic sample ONLY — built in code, clearly labeled in UI; not a capture, not a user encoder tool. */
+function samplePackBytes(nowMs){
+ const now=nowMs||Date.now();const msgs=[];
+ function blank(type){const b=new Uint8Array(25);b[0]=(type<<4)|2;return b}
+ function putText(b,start,s){for(let i=0;i<s.length&&start+i<25;i++)b[start+i]=s.charCodeAt(i)}
+ function putI32(b,o,v){b[o]=v&255;b[o+1]=(v>>8)&255;b[o+2]=(v>>16)&255;b[o+3]=(v>>24)&255}
+ function putU16(b,o,v){b[o]=v&255;b[o+1]=(v>>8)&255}
+ function putU32(b,o,v){putI32(b,o,v|0)}
+ const basic=blank(0);basic[1]=(1<<4)|2;putText(basic,2,"SYNTH-DEMO-0001");msgs.push(basic);
+ const baseLat=33.3152,baseLon=44.3661;
+ const d=new Date(now);const secHour=d.getUTCMinutes()*60+d.getUTCSeconds();
+ for(let k=0;k<3;k++){
+  const loc=blank(1);loc[1]=(2<<4)|(1<<2);loc[2]=45;loc[3]=40+k*8;loc[4]=2;
+  putI32(loc,5,Math.round((baseLat+k*0.00015)*1e7));
+  putI32(loc,9,Math.round((baseLon+k*0.00018)*1e7));
+  putU16(loc,13,Math.round((85+k*5+1000)/0.5));
+  putU16(loc,15,Math.round((86+k*5+1000)/0.5));
+  putU16(loc,17,Math.round((40+k*5+1000)/0.5));
+  loc[19]=(10<<4)|5;loc[20]=(5<<4)|3;
+  putU16(loc,21,Math.round(((secHour+k*2)%3600)*10));
+  loc[23]=1;msgs.push(loc);
+ }
+ const sys=blank(4);sys[1]=1;
+ putI32(sys,2,Math.round(33.3145*1e7));putI32(sys,6,Math.round(44.3652*1e7));
+ putU16(sys,10,1);sys[12]=50;
+ putU16(sys,13,Math.round((160+1000)/0.5));putU16(sys,15,Math.round((40+1000)/0.5));
+ sys[17]=0;putU32(sys,18,Math.floor(now/1000)-1546300800);
+ putU16(sys,22,Math.round((46+1000)/0.5));msgs.push(sys);
+ const op=blank(5);op[1]=0;putText(op,2,"OP-DEMO-2026");msgs.push(op);
+ const self=blank(3);self[1]=0;putText(self,2,"Synthetic demo flight");msgs.push(self);
+ const pack=new Uint8Array(3+msgs.length*25);
+ pack[0]=(15<<4)|2;pack[1]=25;pack[2]=msgs.length;
+ msgs.forEach((m,i)=>pack.set(m,3+i*25));
+ return pack;
+}
+/*PURE-END*/
+
+const $=s=>document.querySelector(s);
+let lang="ar",state={messages:[],warnings:[],ouis:[],packs:0,skipped:0,source:"none",analysis:analyze([],[])};
+let sampleHex=null,inMsgState=null,expMsgState=null;
+function setInMsg(st){inMsgState=st;renderInMsg()}
+function setExpMsg(st){expMsgState=st;renderExpMsg()}
+function msgStateText(st){if(!st)return"";if(st.kind==="warn")return warnText({code:st.code,detail:st.detail})+(st.extra?" ("+st.extra+")":"");if(st.kind==="verdict")return (state.source==="sample"?L[lang].sampleSrc+" — ":"")+verdictText();if(st.kind==="file")return st.name+" — "+verdictText();if(st.kind==="nowarn")return (lang==="ar"?"لم تُفكّ أي رسالة — ":"No messages decoded — ")+st.warnings.map(warnText).join(lang==="ar"?"؛ ":"; ");if(st.kind==="text")return st[lang]||st.en||"";return""}
+function renderInMsg(){$("#inMsg").textContent=msgStateText(inMsgState)}
+function renderExpMsg(){$("#expMsg").textContent=msgStateText(expMsgState)}
+const TYPE_NAMES={0:["الهوية الأساسية","Basic ID"],1:["الموقع/الاتجاه","Location/Vector"],2:["المصادقة","Authentication"],3:["الهوية الذاتية","Self-ID"],4:["النظام/المشغّل","System"],5:["هوية المشغّل","Operator ID"],15:["حزمة رسائل","Message Pack"]};
+const L={
+ar:{title:"استوديو فكّ بثّ هوية المسيّرات Remote ID",sub:"فكّ رسائل ASTM F3411 / Open Drone ID الحقيقية (25 بايت لكل رسالة) من لقطة hex أو base64 أو ملف — هوية الطائرة، موقعها، المشغّل، المسار، وفحص اكتمال البث. فكّ البثّ واللقطة يبقيان محلياً في متصفحك؛ أسئلة صابونة العامة فقط تُرسل إلى خدمة صابونة، وأسئلة بياناتك تُجاب محلياً ولا تُرسل. بصراحة: هذه الصفحة لا تستقبل راديو/Wi‑Fi/Bluetooth بنفسها؛ الصق لقطة من مستقبِل أو Wireshark أو تطبيق OpenDroneID. وهي أداة فكّ وتحليل فقط — لا يوجد مُرمِّز/مُرسِل.",
+dash:"لوحة تحكم البثّ المفكوك",none:"لا بيانات بعد",sampleSrc:"عيّنة اصطناعية للتجربة فقط — ليست لقطة حقيقية",realSrc:"بيانات أدخلتها أنت",
+kpi:["رسائل مفكوكة","هويات UAS فريدة","إصلاحات موقع صالحة","الحالة الأخيرة","أقصى علو — أو ارتفاع جيوديسي عند غيابه (م)","أقصى سرعة (م/ث)","مسافة المشغّل (م)","تنبيهات تحقق","اكتمال الأنواع %"],
+verdictEmpty:"الصق بثّ Remote ID أو جرّب العيّنة الاصطناعية المُعلَّمة بوضوح لترى اللوحة والخرائط والفحص تعمل على بايتات حقيقية البنية.",
+typeTitle:"توزيع أنواع الرسائل",typeHint:"محسوب من الرسائل المفكوكة فعلياً.",
+compassTitle:"بوصلة اتجاه آخر إصلاح",compassHint:"اتجاه الحركة فوق الأرض من آخر إصلاح موقع صالح (درجات من الشمال الحقيقي)؛ يُركن باهتاً عند غياب اتجاه صالح.",
+trackTitle:"مسار الارتفاع والسرعة",trackHint:"العلو (أزرق سماوي) والسرعة الأفقية (بنفسجي) عبر رسائل Location بالترتيب.",
+mapTitle:"خريطة مواضع (بدون بلاطات خارجية)",mapHint:"إسقاط مستطيلي بسيط: نقاط الطائرة ومسارها، و✕ موقع المشغّل إن وُجد. ليست خريطة شوارع.",
+inTitle:"إدخال اللقطة",inHint:"يدعم: رسالة واحدة 25 بايت، عدة رسائل، Message Pack (نوع 0xF)، حزماً مضمّنة داخل لقطة hex أطول (مع كشف OUI الواي‑فاي FA:0B:BC و50:6F:9A)، وbase64، وملفات .txt/.hex/.bin. فواصل hex: مسافات/نقطتان/0x/أسطر جديدة.",
+inLbl:"الصق hex أو base64 هنا",fmtLbl:"صيغة الإدخال",decode:"🔓 فكّ البثّ",upload:"📁 رفع ملف",sample:"🧪 عيّنة اصطناعية للتجربة فقط",clear:"مسح",
+expTitle:"تصدير النتائج المفكوكة",expJson:"⬇ JSON",expCsv:"⬇ CSV",copy:"📋 نسخ ملخص",
+compTitle:"فحص اكتمال البثّ",compHint:"فحص اكتمال بثّ محسوب من بياناتك — ليس شهادة قانونية ولا إثبات مطابقة تنظيمية.",
+logTitle:"سجل الأحداث",msgTitle:"الرسائل المفكوكة حقلًا بحقل",msgHint:"كل حقل محسوب من البايتات كما في ASTM F3411، مع hex الخام والتنبيهات. النصوص القادمة من البايتات مُهرَّبة بأمان.",
+credit:"المبرمج مرتضى / Programmer Mortada — هندسة طائرات مسيّرة",contact:"تواصل: ",
+sabSub:"مساعد Remote ID — اسألني عن بياناتك",sabPh:"اسأل صابونة…",send:"إرسال",
+sabHello:"أهلاً! أنا صابونة AI 🔴 اسألني عن رسائلك المفكوكة، آخر موقع وحالة، التنبيهات، معنى كل نوع رسالة، أو أي سؤال عام.",
+stats:["مسافة المسار (م)","مدة المسار (ث)","متوسط سرعة مقاطع GPS (م/ث)","أقصى سرعة مقاطع (م/ث)","متوسط السرعة المُبلَّغة (م/ث)","حزم Message Pack","نمط بايت OUI واي‑فاي (سياق فقط)","بايتات متخطاة"],
+checks:{basic:"هوية أساسية برقم تسلسلي/تسجيل",loc:"موقع حاضر وصالح",sys:"نظام/موقع مشغّل حاضر",op:"هوية مشغّل حاضرة",emerg:"لا حالة طوارئ مُبلَّغة",acc:"دقة أفقية مُبلَّغة (ليست مجهولة)",auth:"رسالة مصادقة حاضرة (اختياري)"},
+edu:[["📡","ما هو Remote ID؟","بثّ لاسلكي (Bluetooth/Wi‑Fi) تُعلن فيه المسيّرة هويتها وموقعها وموقع مشغّلها برسائل 25 بايت وفق ASTM F3411، ليتعرف عليها من حولها دون اتصال بالإنترنت."],
+["🧩","حزمة الرسائل","نوع 0xF يجمع عدة رسائل: بايت ترويسة، حجم الرسالة 25، العدد، ثم الرسائل. هذا الاستوديو يجد الحزم حتى داخل لقطة أطول."],
+["🛰️","من أين تأتي اللقطة؟","مستقبِل Bluetooth/Wi‑Fi، أو Wireshark، أو تطبيق OpenDroneID على أندرويد. الصفحة نفسها لا تلتقط راديو — بصراحة تامة."],
+["⚖️","حدود الفحص","اكتمال البثّ لا يعني مطابقة قانونية في بلدك، وتوقيع المصادقة يُعرض hex فقط دون ادعاء تحقق. لا مُرمِّز هنا عمداً."]],
+unknown:"غير معروف",invalid:"غير صالح/مجهول",yes:"نعم",no:"لا"},
+en:{title:"Drone Remote ID Broadcast Decoder Studio",sub:"Decode real ASTM F3411 / Open Drone ID messages (25 bytes each) from a hex, base64 or file capture — aircraft identity, position, operator, track and broadcast-completeness check. Decoding and your capture stay local in your browser; only general Sabouna questions are sent to the Sabouna service, while questions about your data are answered locally and never sent. Honestly: this page cannot receive radio/Wi‑Fi/Bluetooth itself; paste a capture from a receiver, Wireshark or an OpenDroneID app. Decoder/analyzer only — no encoder/transmitter.",
+dash:"Decoded broadcast dashboard",none:"No data yet",sampleSrc:"Synthetic example for trying only — not a real capture",realSrc:"Data you supplied",
+kpi:["Messages decoded","Unique UAS IDs","Valid location fixes","Latest status","Max height (geodetic alt. fallback) (m)","Max speed (m/s)","Operator distance (m)","Validation warnings","Type completeness %"],
+verdictEmpty:"Paste a Remote ID broadcast, or try the clearly-labeled synthetic sample, to see the dashboard, charts and checks work on real-structured bytes.",
+typeTitle:"Message-type distribution",typeHint:"Computed from the actually decoded messages.",
+compassTitle:"Latest-fix heading compass",compassHint:"Ground-track direction from the latest valid fix (degrees from true north); parked dimmed when no valid heading.",
+trackTitle:"Altitude & speed track",trackHint:"Height (cyan) and horizontal speed (violet) across Location messages in order.",
+mapTitle:"Position plot (no external tiles)",mapHint:"Simple equirectangular plot: aircraft points and path, ✕ operator if present. Not a street map.",
+inTitle:"Capture input",inHint:"Supports: one 25-byte message, multiple messages, Message Pack (type 0xF), packs embedded in a longer hex capture (with Wi‑Fi OUI FA:0B:BC / 50:6F:9A detection), base64, and .txt/.hex/.bin files. Hex separators: spaces/colons/0x/newlines.",
+inLbl:"Paste hex or base64 here",fmtLbl:"Input format",decode:"🔓 Decode broadcast",upload:"📁 Upload file",sample:"🧪 Synthetic sample (try only)",clear:"Clear",
+expTitle:"Export decoded results",expJson:"⬇ JSON",expCsv:"⬇ CSV",copy:"📋 Copy summary",
+compTitle:"Broadcast completeness check",compHint:"A completeness check computed from your data — not legal certification or regulatory proof.",
+logTitle:"Event log",msgTitle:"Decoded messages, field by field",msgHint:"Every field computed from the bytes per ASTM F3411, with raw hex and warnings. Text from bytes is safely escaped.",
+credit:"المبرمج مرتضى / Programmer Mortada — Drone Engineering",contact:"Contact: ",
+sabSub:"Remote ID assistant — ask about your data",sabPh:"Ask Sabouna…",send:"Send",
+sabHello:"Hi! I'm Sabouna AI 🔴 Ask me about your decoded messages, latest position/status, warnings, what each message type means, or anything general.",
+stats:["Track distance (m)","Track duration (s)","GPS segment avg speed (m/s)","Segment max speed (m/s)","Reported avg speed (m/s)","Message Packs","Wi‑Fi OUI byte-pattern (context only)","Skipped bytes"],
+checks:{basic:"Basic ID with serial/registration",loc:"Location present & valid",sys:"System/operator position present",op:"Operator ID present",emerg:"No emergency status reported",acc:"Horizontal accuracy reported (not unknown)",auth:"Authentication message present (optional)"},
+edu:[["📡","What is Remote ID?","A Bluetooth/Wi‑Fi broadcast where the drone announces its identity, position and operator position in 25-byte ASTM F3411 messages, readable nearby without internet."],
+["🧩","Message Pack","Type 0xF bundles several messages: header byte, message size 25, count, then the messages. This studio finds packs even inside a longer capture."],
+["🛰️","Where does a capture come from?","A Bluetooth/Wi‑Fi receiver, Wireshark, or an Android OpenDroneID app. The page itself captures no radio — stated plainly."],
+["⚖️","Limits of the check","Broadcast completeness is not legal compliance in your country, and authentication signatures are shown as hex only, never claimed verified. No encoder here, deliberately."]],
+unknown:"Unknown",invalid:"Invalid/unknown",yes:"Yes",no:"No"}};
+const ENUMS={
+idType:[[ "لا هوية","None"],["رقم تسلسلي ANSI/CTA-2063","Serial (ANSI/CTA-2063)"],["تسجيل هيئة طيران CAA","CAA registration"],["مُسند UTM","UTM assigned"],["جلسة خاصة","Specific session"]],
+uaType:[["غير محدد","None"],["طائرة ثابتة الجناح","Aeroplane"],["هليكوبتر/متعددة المراوح","Helicopter/multirotor"],["جايروبلين","Gyroplane"],["رفع هجين","Hybrid lift"],["أورنيثوبتر","Ornithopter"],["شراعية","Glider"],["طائرة ورقية","Kite"],["بالون حر","Free balloon"],["بالون مقيّد","Captive balloon"],["منطاد","Airship"],["سقوط حر/مظلة","Free-fall/parachute"],["صاروخ","Rocket"],["مقيّدة بمحرك","Tethered powered"],["عائق أرضي","Ground obstacle"],["أخرى","Other"]],
+status:[["غير مُعلنة","Undeclared"],["على الأرض","Ground"],["في الجو","Airborne"],["طوارئ","Emergency"],["عطل نظام Remote ID","Remote ID system failure"]],
+authType:[["لا مصادقة","None"],["توقيع هوية UAS","UAS ID signature"],["توقيع هوية المشغّل","Operator ID signature"],["توقيع مجموعة رسائل","Message set signature"],["Network Remote ID","Network Remote ID"],["مصادقة خاصة","Specific authentication"]],
+descType:[["نص","Text"],["طوارئ","Emergency"],["حالة موسّعة","Extended status"]],
+opLoc:[["نقطة الإقلاع","Takeoff"],["GNSS حي للمشغّل","Live GNSS"],["ثابت","Fixed"]],
+classif:[["غير مُعلن","Undeclared"],["EU","EU"]]};
+function enumName(kind,v){const a=ENUMS[kind];if(a&&a[v])return a[v][lang==="ar"?0:1];return L[lang].unknown+" ("+v+")"}
+function typeName(t){return TYPE_NAMES[t]?TYPE_NAMES[t][lang==="ar"?0:1]:(L[lang].unknown+" 0x"+t.toString(16).toUpperCase())}
+const WARN={
+empty:["الإدخال فارغ","Input is empty"],nohex:["لا أرقام hex في الإدخال","No hex digits in input"],
+oddhex:["عدد أرقام hex فردي — بايت ناقص","Odd number of hex digits — incomplete byte"],
+badbase64:["base64 غير صالح","Invalid base64"],notplausible:["فُكّ base64 لكنه لا يبدو بايتات Open Drone ID معقولة","Base64 decoded but does not look like plausible Open Drone ID bytes"],
+tooshort:["أقصر من رسالة واحدة (25 بايت)","Shorter than one 25-byte message"],
+packtruncated:["حزمة مقطوعة: أُعلن عن رسائل أكثر مما وصل","Truncated pack: more messages declared than present"],
+trailing:["بايتات زائدة في النهاية لا تكمل رسالة","Trailing bytes that do not complete a message"],
+skipped:["بايتات متخطاة خارج الحزم/الرسائل","Bytes skipped outside packs/messages"],
+nobasic:["لا رسالة هوية أساسية (Basic ID) في اللقطة","No Basic ID message in the capture"],
+reserved:["بايت/بت محجوز غير صفري","Reserved byte/bit is non-zero"],
+nonprint:["نص فيه بايتات غير ASCII/غير قابلة للطباعة (انظر hex)","Text contains non-ASCII/non-printable bytes (see hex)"],
+idnone:["نوع الهوية = لا هوية","ID type = none"],idempty:["هوية UAS فارغة","UAS ID is empty"],
+dirinvalid:["الاتجاه غير صالح (255)","Direction invalid (255)"],dirout:["اتجاه خام خارج 0–179 (قبل بت الشرق/الغرب)","Raw direction outside 0–179 (before east/west bit)"],
+speedinvalid:["السرعة الأفقية غير صالحة (255)","Horizontal speed invalid (255)"],
+vspeedinvalid:["السرعة العمودية مجهولة (قيمة حارسة)","Vertical speed unknown (sentinel)"],
+vspeedout:["السرعة العمودية خارج النطاق المعتاد ±62 م/ث","Vertical speed outside usual ±62 m/s range"],
+posinvalid:["خط العرض/الطول مجهول (صفر حارس)","Latitude/longitude unknown (zero sentinel)"],
+posout:["إحداثيات خارج نطاق الأرض","Coordinates outside Earth range"],
+altbaroinvalid:["ارتفاع الضغط مجهول","Pressure altitude unknown"],altgeoinvalid:["الارتفاع الجيوديسي مجهول","Geodetic altitude unknown"],
+heightinvalid:["العلو مجهول","Height unknown"],tsinvalid:["الطابع الزمني غير صالح (0xFFFF)","Timestamp invalid (0xFFFF)"],
+tsout:["الطابع الزمني ≥3600 ثانية داخل الساعة","Timestamp ≥3600 s within the hour"],
+emergency:["⚠️ حالة طوارئ مُبلَّغة","⚠️ Emergency status reported"],ridfailure:["⚠️ عطل نظام Remote ID مُبلَّغ","⚠️ Remote ID system failure reported"],
+statusunknown:["حالة غير معروفة","Unknown status"],authnoverify:["بيانات مصادقة تُعرض hex فقط — لا تحقق من التوقيع هنا","Authentication data shown as hex only — signature not verified here"],
+authlen:["طول مصادقة أكبر من سعة الصفحات","Authentication length exceeds page capacity"],
+opposinvalid:["موقع المشغّل مجهول (صفر حارس)","Operator position unknown (zero sentinel)"],
+opaltinvalid:["ارتفاع المشغّل مجهول","Operator altitude unknown"],opidempty:["هوية المشغّل فارغة","Operator ID is empty"],
+unknowntype:["نوع رسالة غير معروف — يُعرض hex الخام بصدق","Unknown message type — raw hex shown honestly"],
+badhexchar:["حرف غير صالح في hex — لم يُحذف صامتاً","Invalid character in hex — not silently stripped"],
+packinvalid:["حزمة غير صالحة: حجم الرسالة يجب 25 والعدد أكبر من صفر","Invalid pack: message size must be 25 and count above zero"],
+packcountmismatch:["عدد الحزمة أصغر مما هو حاضر — فُكّت رسائل إضافية معقولة بعدها","Pack count smaller than present — extra plausible standalone messages decoded after it"],
+packversionmismatch:["إصدار الحزمة لا يطابق إصدار الرسالة","Pack version does not match message version"],
+versionnewer:["إصدار بروتوكول أحدث مما تعرفه هذه الأداة (أعلى من 2) — فُسّر بحذر","Protocol version newer than this tool knows (above 2) — interpreted cautiously"],
+unknownidtype:["نوع هوية غير معروف (أعلى من 4)","Unknown ID type (above 4)"],
+junkafternul:["بايتات غير صفرية بعد نهاية النص (NUL)","Non-zero junk bytes after text terminator (NUL)"],
+accreserved:["رمز دقة محجوز/غير معروف","Reserved/unknown accuracy code"],
+unknownauth:["نوع مصادقة غير معروف (أعلى من 5)","Unknown authentication type (above 5)"],
+authlastpage:["آخر صفحة مصادقة أعلى من 15","Authentication last page above 15"],
+authpages:["طول المصادقة لا يطابق عدد الصفحات المعلن","Authentication length does not match declared page count"],
+unknowndesc:["نوع وصف Self-ID غير معروف (أعلى من 2)","Unknown Self-ID description type (above 2)"],
+selfidempty:["نص Self-ID فارغ","Self-ID text is empty"],
+unknownoploc:["نوع موقع مشغّل غير معروف (أعلى من 2)","Unknown operator location type (above 2)"],
+unknownclassif:["نوع تصنيف غير معروف (أعلى من 1)","Unknown classification type (above 1)"],
+areacount0:["عدد المناطق صفر","Area count is zero"],arearadius0:["نصف قطر المنطقة صفر","Area radius is zero"],
+ceilingunknown:["سقف المنطقة مجهول (خام صفر)","Area ceiling unknown (raw zero)"],
+ceilingbelowfloor:["سقف المنطقة أقل من أرضيتها","Area ceiling below area floor"],
+unknowneucat:["فئة EU غير معروفة (أعلى من 3)","Unknown EU category (above 3)"],
+unknowneuclass:["صنف EU غير معروف (أعلى من 7)","Unknown EU class (above 7)"],
+eubytenoneu:["بايت EU غير صفري تحت تصنيف غير EU","Non-zero EU byte under non-EU classification"],
+tszero:["طابع زمني صفر — غير صالح","Timestamp zero — invalid"],
+tsfuture:["طابع زمني في المستقبل البعيد","Timestamp far in the future"],
+unknownopidtype:["نوع هوية مشغّل غير صفري/غير معروف","Non-zero/unknown operator ID type"],
+outoforder:["طوابع زمنية خارج الترتيب — استُبعد هذا المقطع من السرعة","Out-of-order timestamps — this segment excluded from speed"],
+speedmismatch:["سرعة مقاطع GPS تختلف بقوة عن السرعة المُبلَّغة","GPS segment speed strongly disagrees with reported speed"],
+toolarge:["الإدخال كبير جداً (الحد نحو 1.5MB) — قسّم اللقطة","Input too large (about 1.5MB limit) — split the capture"],
+copyfailed:["فشل النسخ — انسخ الملخص يدوياً من اللوحة","Copy failed — copy the summary manually from the dashboard"]};
+function warnText(w){const a=WARN[w.code];return (a?a[lang==="ar"?0:1]:w.code)+(w.detail?" — "+w.detail:"")}
+function fmt(v,d){if(v===null||v===undefined||!isFinite(v))return "—";return Number(v).toFixed(d==null?2:d)}
+function logEvent(txt,cls){const el=document.createElement("div");if(cls)el.className=cls;el.textContent=new Date().toLocaleTimeString(lang==="ar"?"ar-IQ":"en-GB")+" — "+txt;const box=$("#eventLog");box.prepend(el);while(box.children.length>40)box.lastChild.remove()}
+function setState(res,source){
+ state={messages:res.messages,warnings:res.warnings,ouis:res.ouis||[],packs:res.packs||0,skipped:res.skipped||0,source:source,analysis:analyze(res.messages,res.warnings)};
+ render();
+}
+function render(){
+ const t=L[lang],a=state.analysis;
+ document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+ document.title=t.title+" | "+(lang==="ar"?"المبرمج مرتضى":"Programmer Mortada");
+ $("#liveDot").className="liveDot"+(state.source==="user"&&a.total?" on":"");
+ const fmtSelEl=$("#fmtSel");fmtSelEl.options[0].textContent=lang==="ar"?"تلقائي":"Auto";fmtSelEl.options[1].textContent="Hex";fmtSelEl.options[2].textContent="Base64";
+ $("#sabBtn").setAttribute("aria-label",lang==="ar"?"صابونة AI":"Sabouna AI");$("#sabPanel").setAttribute("aria-label",lang==="ar"?"صابونة AI":"Sabouna AI");$("#sabInput").setAttribute("aria-label",lang==="ar"?"اسأل صابونة AI":"Ask Sabouna AI");$("#sabClose").setAttribute("aria-label",lang==="ar"?"إغلاق":"Close");
+ $("#cardN").textContent=lang==="ar"?"ش":"N";$("#cardE").textContent=lang==="ar"?"ق":"E";$("#cardS").textContent=lang==="ar"?"ج":"S";$("#cardW").textContent=lang==="ar"?"غ":"W";
+ renderInMsg();renderExpMsg();
+ $("#langBtn").textContent=lang==="ar"?"English":"العربية";
+ $("#hTitle").textContent=t.title;$("#hSub").textContent=t.sub;$("#dashTitle").textContent=t.dash;
+ const badge=$("#srcBadge");
+ badge.textContent=state.source==="sample"?t.sampleSrc:state.source==="user"?t.realSrc:t.none;
+ badge.className="srcBadge"+(state.source==="user"?" real":"");
+ const icons=["🧩","🆔","📍","🛸","⬆️","💨","🎮","⚠️","✅"];
+ const latestStatus=a.latestLoc?enumName("status",a.latestLoc.fields.status):"—";
+ const vals=[a.total,a.uniqueIds.length,a.fixCount,latestStatus,
+  a.maxHeight!==null?fmt(a.maxHeight,1):fmt(a.maxAlt,1),fmt(a.maxSpeed,2),fmt(a.opDist,1),a.warnCount,a.total?a.completeness+"%":"—"];
+ $("#kpis").innerHTML=t.kpi.map((k,i)=>'<div class="kpi"><span class="ic">'+icons[i]+'</span><b>'+esc(vals[i])+'</b><span>'+esc(k)+'</span></div>').join("");
+ $("#verdict").innerHTML=a.total?esc((state.source==="sample"?t.sampleSrc+" — ":"")+verdictText()):esc(t.verdictEmpty);
+ const statVals=[fmt(a.trackDist,1),fmt(a.duration,1),fmt(a.segAvgSpeed,2),fmt(a.segMaxSpeed,2),fmt(a.avgSpeed,2),state.packs,
+  state.ouis.length?(state.ouis.length+"× "+[...new Set(state.ouis.map(o=>o.oui))].join(", ")):"—",state.skipped||0];
+ $("#statGrid").innerHTML=t.stats.map((s,i)=>"<div><b>"+esc(statVals[i])+"</b>"+esc(s)+"</div>").join("");
+ $("#typeTitle").textContent=t.typeTitle;$("#typeHint").textContent=t.typeHint;
+ $("#compassTitle").textContent=t.compassTitle;$("#compassHint").textContent=t.compassHint;
+ $("#trackTitle").textContent=t.trackTitle;$("#trackHint").textContent=t.trackHint;
+ $("#mapTitle").textContent=t.mapTitle;$("#mapHint").textContent=t.mapHint;
+ const maxType=Math.max(1,maxOf(Object.values(a.byType))||1);
+ $("#typeBars").innerHTML=a.total?Object.keys(a.byType).sort((x,y)=>x-y).map(k=>
+  '<div class="barRow"><span>'+esc(typeName(+k))+'</span><div class="barTrack"><div class="barFill" style="transform:scaleX('+(a.byType[k]/maxType)+')"></div></div><b>'+a.byType[k]+' ('+Math.round(a.byType[k]/a.total*100)+'%)</b></div>').join("")
+  :'<p class="hint">'+esc(t.none)+"</p>";
+ const dir=(a.latestFix&&a.latestFix.fields.direction!==null&&a.latestFix.fields.direction>=0&&a.latestFix.fields.direction<=360)?a.latestFix.fields.direction:null;
+ const needle=$("#needle");
+ needle.style.transform="rotate("+(dir===null?225:dir)+"deg)";
+ needle.setAttribute("class",dir===null?"needleDim":"");
+ $("#compassVal").textContent=dir===null?(lang==="ar"?"غير صالح/لا اتجاه":"Invalid / no heading"):fmt(dir,0)+"°";
+ $("#inTitle").textContent=t.inTitle;$("#inHint").textContent=t.inHint;$("#inLbl").textContent=t.inLbl;$("#fmtLbl").textContent=t.fmtLbl;
+ $("#decodeBtn").textContent=t.decode;$("#uploadBtn").textContent=t.upload;$("#sampleBtn").textContent=t.sample;$("#clearBtn").textContent=t.clear;
+ $("#expTitle").textContent=t.expTitle;$("#expJsonBtn").textContent=t.expJson;$("#expCsvBtn").textContent=t.expCsv;$("#copyBtn").textContent=t.copy;
+ $("#compTitle").textContent=t.compTitle;$("#compHint").textContent=t.compHint;$("#logTitle").textContent=t.logTitle;
+ $("#msgTitle").textContent=t.msgTitle;$("#msgHint").textContent=t.msgHint;
+ $("#credit").textContent=t.credit;$("#contactLbl").textContent=t.contact;
+ $("#sabName").textContent=lang==="ar"?"صابونة AI":"Sabouna AI";$("#sabSub").textContent=t.sabSub;
+ $("#sabInput").placeholder=t.sabPh;$("#sabSend").textContent=t.send;
+ renderChecks();renderMessages();drawTrack();drawMap();renderChips();
+ $("#edu").innerHTML=t.edu.map(e=>'<div class="card"><span class="ic">'+e[0]+"</span><h3>"+esc(e[1])+"</h3><p>"+esc(e[2])+"</p></div>").join("");
+}
+function verdictText(){
+ const a=state.analysis;
+ const id=a.uniqueIds[0]||"—";
+ const pos=a.latestFix?fmt(a.latestFix.fields.lat,7)+", "+fmt(a.latestFix.fields.lon,7):"—";
+ return lang==="ar"
+  ?"فُكّت "+a.total+" رسالة، الهوية: "+id+"، آخر موقع صالح: "+pos+"، الحالة: "+(a.latestLoc?enumName("status",a.latestLoc.fields.status):"—")+"، اكتمال الأنواع "+a.completeness+"%، تنبيهات "+a.warnCount+"."
+  :"Decoded "+a.total+" messages, ID: "+id+", latest valid position: "+pos+", status: "+(a.latestLoc?enumName("status",a.latestLoc.fields.status):"—")+", type completeness "+a.completeness+"%, warnings "+a.warnCount+".";
+}
+function renderChecks(){
+ const t=L[lang],a=state.analysis,ms=state.messages;
+ const basic=ms.find(m=>m.type===0&&(m.fields.uasIdTrimmed||"").trim()&&m.fields.idType>=1&&m.fields.idType<=4);
+ const sys=a.latestValidSys;
+ const op=ms.find(m=>m.type===5&&(m.fields.operatorIdTrimmed||"").trim());
+ const authOk=ms.some(m=>m.type===2&&m.fields.authType!==0&&m.fields.page===0);
+ const authNoPage0=ms.some(m=>m.type===2&&m.fields.authType!==0)&&!authOk;
+ const authAny=ms.some(m=>m.type===2);
+ const accLoc=ms.find(m=>m.type===1&&m.fields.hAcc>0&&m.fields.hAcc<=12);
+ const emergBad=a.emergency>0||a.selfIdEmergency||a.ridFailure;
+ const rows=[
+  [a.validBasic?"ok":"no",t.checks.basic+(basic?": "+basic.fields.uasIdTrimmed:"")],
+  [a.validLoc?"ok":"no",t.checks.loc+" ("+a.fixCount+")"],
+  [a.validSys?"ok":"no",t.checks.sys+(sys?": "+fmt(sys.fields.operatorLat,5)+", "+fmt(sys.fields.operatorLon,5):"")],
+  [a.validOp?"ok":"no",t.checks.op+(op?": "+op.fields.operatorIdTrimmed:"")],
+  [a.total&&!emergBad?"ok":"no",t.checks.emerg+(a.selfIdEmergency?(lang==="ar"?" — طوارئ Self-ID":" — Self-ID emergency"):"")+(a.ridFailure?(lang==="ar"?" — عطل Remote ID":" — Remote ID failure"):"")],
+  [accLoc?"ok":"no",t.checks.acc+(accLoc?" — <"+fmt(accLoc.fields.hAccM,1)+(lang==="ar"?" م":" m"):(lang==="ar"?" — مجهولة":" — unknown"))],
+  [authOk?"ok":"warn",t.checks.auth+(authNoPage0?(lang==="ar"?" — بلا صفحة 0":" — no page 0"):(authAny&&!authOk?(lang==="ar"?" — نوع 0 فقط":" — type 0 only"):""))]];
+ $("#checks").innerHTML=rows.map(r=>'<div class="check '+r[0]+'"><span class="mark">'+(r[0]==="ok"?"✓":r[0]==="warn"?"!":"✕")+"</span><span>"+esc(r[1])+"</span></div>").join("");
+}
+function fieldRows(m){
+ const f=m.fields,ar=lang==="ar";
+ const F=(arL,enL,v)=>[ar?arL:enL,v];
+ const inv=L[lang].invalid;
+ const unit=u=>ar?({"m":"م","m/s":"م/ث","s":"ث"}[u]||u):u;
+ const num=(v,d,u)=>v===null||v===undefined?inv:fmt(v,d)+(u?" "+unit(u):"");
+ const acc=(code,meters,u)=>code===0?(ar?"مجهولة":"Unknown"):(meters!==null?"< "+fmt(meters,meters<10?1:0)+" "+u:(ar?"محجوز/غير معروف":"Reserved/unknown")+" ("+code+")");
+ let rows=[F("نوع الرسالة","Message type",typeName(m.type)+" (0x"+m.type.toString(16).toUpperCase()+")"),
+  F("إصدار البروتوكول","Protocol version",String(m.version)),F("الإزاحة في اللقطة","Capture offset",String(m.offset))];
+ if(m.type===0)rows.push(F("نوع الهوية","ID type",enumName("idType",f.idType)),F("نوع الطائرة","UA type",enumName("uaType",f.uaType)),
+  F("هوية UAS","UAS ID",f.uasIdTrimmed||inv),F("هوية UAS (hex)","UAS ID (hex)",f.uasIdHex||"—"));
+ else if(m.type===1)rows.push(
+  F("الحالة","Status",enumName("status",f.status)),
+  F("مرجع العلو","Height reference",f.heightType?(ar?"فوق الأرض":"Above ground"):(ar?"فوق الإقلاع":"Above takeoff")),
+  F("الاتجاه","Direction",num(f.direction,0,"°")),F("السرعة الأفقية","Horizontal speed",num(f.speedH,2,"m/s")+" (×"+(f.speedMult?"0.75+63.75":"0.25")+")"),
+  F("السرعة العمودية","Vertical speed",num(f.speedV,1,"m/s")),
+  F("خط العرض","Latitude",num(f.lat,7,"°")),F("خط الطول","Longitude",num(f.lon,7,"°")),
+  F("ارتفاع الضغط","Pressure altitude",num(f.altBaro,1,"m")),F("الارتفاع الجيوديسي","Geodetic altitude",num(f.altGeo,1,"m")),
+  F("العلو","Height",num(f.height,1,"m")),
+  F("الدقة الأفقية","Horizontal accuracy",acc(f.hAcc,f.hAccM,unit("m"))),F("الدقة العمودية","Vertical accuracy",acc(f.vAcc,f.vAccM,unit("m"))),
+  F("دقة البارومتر","Baro accuracy",acc(f.baroAcc,f.baroAccM,unit("m"))),F("دقة السرعة","Speed accuracy",acc(f.speedAcc,f.speedAccMs,unit("m/s"))),
+  F("الطابع الزمني (ث منذ رأس الساعة UTC)","Timestamp (s since top of hour UTC)",num(f.timestampSecRaw,1,"s")+(f.timestampSecRaw!==null&&f.timestampSecRaw>=3600?(ar?" (خارج النطاق — مستبعد من الإحصاء)":" (out of range — excluded from stats)"):"")),
+  F("دقة الطابع الزمني","Timestamp accuracy",f.tsAccSec===null?(ar?"مجهولة":"Unknown"):fmt(f.tsAccSec,1)+" "+unit("s")));
+ else if(m.type===2){rows.push(F("نوع المصادقة","Auth type",enumName("authType",f.authType)),F("رقم الصفحة","Page",String(f.page)));
+  if(f.page===0)rows.push(F("آخر صفحة","Last page",String(f.lastPage)),F("طول البيانات","Data length",String(f.authLength)),
+   F("طابع زمني","Timestamp",f.timestamp2019?new Date((f.timestamp2019+1546300800)*1000).toISOString():inv));
+  rows.push(F("بيانات المصادقة (hex)","Auth data (hex)",(f.authDataHex||"—")+(f.authHexNote?(ar?" (مقصوص لطول مُعلن "+f.authLength+")":" (truncated to declared length "+f.authLength+")"):"")));}
+ else if(m.type===3)rows.push(F("نوع الوصف","Description type",enumName("descType",f.descType)),F("النص","Text",f.textTrimmed||inv),F("النص (hex)","Text (hex)",f.textHex||"—"));
+ else if(m.type===4)rows.push(
+  F("نوع موقع المشغّل","Operator location type",enumName("opLoc",f.operatorLocType)),
+  F("نوع التصنيف","Classification",enumName("classif",f.classificationType)),
+  F("عرض المشغّل","Operator latitude",num(f.operatorLat,7,"°")),F("طول المشغّل","Operator longitude",num(f.operatorLon,7,"°")),
+  F("عدد المناطق","Area count",String(f.areaCount)),F("نصف قطر المنطقة","Area radius",fmt(f.areaRadius,0)+" "+unit("m")),
+  F("سقف المنطقة","Area ceiling",num(f.areaCeiling,1,"m")),F("أرضية المنطقة","Area floor",num(f.areaFloor,1,"m")),
+  F("فئة/صنف EU","EU category/class",f.classificationType===1?((euCategoryName(f.euCategory,lang)||(L[lang].unknown+" "+f.euCategory))+" / "+(euClassName(f.euClass,lang)||(L[lang].unknown+" "+f.euClass))+" ("+f.euCategory+"/"+f.euClass+")"):(ar?"لا ينطبق (تصنيف غير EU)":"N/A (non-EU classification)")),
+  F("طابع زمني","Timestamp",f.timestamp2019?new Date((f.timestamp2019+1546300800)*1000).toISOString():inv),
+  F("ارتفاع المشغّل الجيوديسي","Operator geodetic altitude",num(f.operatorAlt,1,"m")));
+ else if(m.type===5)rows.push(F("نوع هوية المشغّل","Operator ID type",f.operatorIdType===0?(ar?"تسجيل هيئة طيران":"CAA registration"):L[lang].unknown+" ("+f.operatorIdType+")"),
+  F("هوية المشغّل","Operator ID",f.operatorIdTrimmed||inv),F("هوية المشغّل (hex)","Operator ID (hex)",f.operatorIdHex||"—"));
+ else rows.push(F("نوع غير معروف","Unknown type","0x"+f.unknownType.toString(16).toUpperCase()));
+ return rows;
+}
+function renderMessages(){
+ const box=$("#msgList");let html="";
+ const allWarn=state.warnings.concat(state.analysis.segWarnings||[]);
+ if(allWarn.length)html+='<div class="warnList" style="margin-bottom:14px">'+allWarn.map(w=>'<div class="'+(w.sev?"sev":"")+'">'+esc(warnText(w))+"</div>").join("")+"</div>";
+ if(state.ouis.length){
+  const first=state.ouis.slice(0,5).map(o=>o.oui+" @"+o.offset).join(", ");
+  html+='<p class="hint">'+esc((lang==="ar"?"نمط بايت OUI واي‑فاي (سياق فقط، لا يثبت نوع اللقطة): ":"Wi-Fi OUI byte-pattern (context only, does not prove capture type): ")+state.ouis.length+"× — "+first+(state.ouis.length>5?" …":""))+"</p>";
+ }
+ if(!state.messages.length){box.innerHTML=html+'<p class="hint">'+esc(L[lang].verdictEmpty)+"</p>";return}
+ const shown=state.messages.slice(0,200);
+ if(state.messages.length>shown.length)html+='<p class="hint">'+esc(lang==="ar"?("يُعرض "+shown.length+" من "+state.messages.length+" رسالة (حد العرض)"):("Showing "+shown.length+" of "+state.messages.length+" messages (display cap)"))+"</p>";
+ html+=shown.map(m=>{
+  const rows=fieldRows(m).map(r=>"<div>"+esc(r[0])+"<b>"+esc(r[1])+"</b></div>").join("");
+  const warns=m.warnings.length?'<div class="warnList">'+m.warnings.map(w=>'<div class="'+(w.sev?"sev":"")+'">'+esc(warnText(w))+"</div>").join("")+"</div>":"";
+  return '<article class="msgCard"><h3>#'+(m.index+1)+" "+esc(typeName(m.type))+' <span class="tag">0x'+m.type.toString(16).toUpperCase()+" · v"+m.version+"</span></h3>"+
+   '<div class="fields">'+rows+"</div>"+warns+'<p class="rawHex">'+esc(m.rawHex)+"</p></article>";
+ }).join("");
+ box.innerHTML=html;
+}
+function drawTrack(){
+ const c=$("#trackChart"),ctx=c.getContext("2d"),W=c.width,H=c.height;
+ ctx.clearRect(0,0,W,H);ctx.fillStyle="rgba(255,255,255,.03)";ctx.fillRect(0,0,W,H);
+ const locs=state.analysis.locs;
+ ctx.strokeStyle="rgba(255,255,255,.15)";ctx.beginPath();ctx.moveTo(44,14);ctx.lineTo(44,H-34);ctx.lineTo(W-14,H-34);ctx.stroke();
+ const heightVals=locs.map(m=>m.fields.height).filter(v=>v!==null);
+ const useGeo=!heightVals.length;
+ const series=[{get:m=>useGeo?m.fields.altGeo:m.fields.height,color:"#22d3ee",
+   label:useGeo?(lang==="ar"?"ارتفاع جيوديسي م":"geodetic alt m"):(lang==="ar"?"علو م":"height m")},
+  {get:m=>m.fields.speedH,color:"#a78bfa",label:lang==="ar"?"سرعة م/ث":"speed m/s"}];
+ let any=false;
+ series.forEach((sr,si)=>{
+  const vals=locs.map(sr.get).filter(v=>v!==null);
+  if(!vals.length)return;any=true;
+  const mx=maxOf(vals),mn=Math.min(0,minOf(vals));
+  const span=(mx-mn)||1;
+  ctx.strokeStyle=sr.color;ctx.lineWidth=3;ctx.beginPath();let started=false;
+  locs.forEach((m,i)=>{
+   const v=sr.get(m);
+   if(v===null){started=false;return}
+   const x=locs.length===1?W/2:54+i*(W-84)/(locs.length-1);
+   const y=H-44-((v-mn)/span)*(H-76);
+   if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  locs.forEach((m,i)=>{const v=sr.get(m);if(v===null)return;
+   const x=locs.length===1?W/2:54+i*(W-84)/(locs.length-1);
+   const y=H-44-((v-mn)/span)*(H-76);
+   ctx.fillStyle=sr.color;ctx.beginPath();ctx.arc(x,y,4.5,0,7);ctx.fill();});
+  ctx.fillStyle=sr.color;ctx.font="bold 14px sans-serif";
+  ctx.fillText(sr.label+" "+(lang==="ar"?"أقصى":"max")+" "+fmt(mx,1),54,si===0?26:46);
+ });
+ if(!any){ctx.fillStyle="#a8c4da";ctx.font="16px sans-serif";ctx.fillText(lang==="ar"?"لا بيانات علو/سرعة صالحة":"No valid height/speed data",54,H/2)}
+}
+function drawMap(){
+ const c=$("#mapChart"),ctx=c.getContext("2d"),W=c.width,H=c.height;
+ ctx.clearRect(0,0,W,H);ctx.fillStyle="rgba(255,255,255,.03)";ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle="rgba(255,255,255,.09)";
+ for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(W*i/6,0);ctx.lineTo(W*i/6,H);ctx.stroke();ctx.beginPath();ctx.moveTo(0,H*i/6);ctx.lineTo(W,H*i/6);ctx.stroke()}
+ const fixes=state.analysis.fixes,sys=state.analysis.latestValidSys;
+ const pts=fixes.map(m=>[m.fields.lon,m.fields.lat]);
+ if(sys)pts.push([sys.fields.operatorLon,sys.fields.operatorLat]);
+ if(!pts.length){ctx.fillStyle="#a8c4da";ctx.font="16px sans-serif";ctx.fillText(L[lang].none,54,H/2);return}
+ let minX=minOf(pts.map(p=>p[0])),maxX=maxOf(pts.map(p=>p[0])),minY=minOf(pts.map(p=>p[1])),maxY=maxOf(pts.map(p=>p[1]));
+ if(maxX-minX<1e-5){minX-=5e-6;maxX+=5e-6}if(maxY-minY<1e-5){minY-=5e-6;maxY+=5e-6}
+ const px=p=>[44+(p[0]-minX)/(maxX-minX)*(W-88),H-40-(p[1]-minY)/(maxY-minY)*(H-80)];
+ ctx.strokeStyle="#22d3ee";ctx.lineWidth=3;ctx.beginPath();
+ fixes.forEach((m,i)=>{const q=px([m.fields.lon,m.fields.lat]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});
+ ctx.stroke();
+ fixes.forEach((m,i)=>{const q=px([m.fields.lon,m.fields.lat]);ctx.fillStyle=i===fixes.length-1?"#fb3b57":"#22d3ee";ctx.beginPath();ctx.arc(q[0],q[1],i===fixes.length-1?7:5,0,7);ctx.fill()});
+ if(sys){const q=px([sys.fields.operatorLon,sys.fields.operatorLat]);
+  ctx.strokeStyle="#fbbf24";ctx.lineWidth=3.5;ctx.beginPath();
+  ctx.moveTo(q[0]-9,q[1]-9);ctx.lineTo(q[0]+9,q[1]+9);ctx.moveTo(q[0]+9,q[1]-9);ctx.lineTo(q[0]-9,q[1]+9);ctx.stroke();
+  ctx.fillStyle="#fbbf24";ctx.font="bold 14px sans-serif";
+  const opLbl=lang==="ar"?"المشغّل":"Operator";ctx.fillText(opLbl,Math.max(6,Math.min(W-90,q[0]+13)),Math.max(16,Math.min(H-20,q[1]+5)));}
+ ctx.fillStyle="#a8c4da";ctx.font="13px monospace";
+ ctx.fillText(fmt(minY,5)+" .. "+fmt(maxY,5)+(lang==="ar"?" عرض":" lat"),44,H-14);
+ ctx.fillText(fmt(minX,5)+" .. "+fmt(maxX,5)+(lang==="ar"?" طول":" lon"),W-250,H-14);
+}
+const MAX_INPUT=1500000;
+function decodeFromText(){
+ try{
+ const text=$("#inputText").value,fmtSel=$("#fmtSel").value;
+ if(text.length>MAX_INPUT){setInMsg({kind:"warn",code:"toolarge"});logEvent(warnText({code:"toolarge"}),"err");return}
+ if(!text.trim()){setInMsg({kind:"warn",code:"empty"});logEvent(warnText({code:"empty"}),"err");setState({messages:[],warnings:[{code:"empty"}],ouis:[],packs:0,skipped:0},"none");return}
+ let res=null;
+ const tryHex=()=>hexToBytes(text);
+ const tryB64=manual=>{const r=base64ToBytes(text);if(r.error)return r;
+  if(!manual&&!plausibleOdid(r.bytes))return{error:"notplausible"};return r};
+ if(fmtSel==="hex")res=tryHex();
+ else if(fmtSel==="base64")res=tryB64(true);
+ else if(isHexText(text))res=tryHex();
+ else{
+  const hexTry=hexToBytes(text);
+  res=(hexTry.error==="badhexchar"&&/^[0-9a-fA-F\s:,\-._xX]+$/.test(text.trim()))?hexTry:tryB64(false);
+ }
+ if(res.error){
+  setInMsg({kind:"warn",code:res.error,detail:res.detail,extra:res.len});
+  logEvent(warnText({code:res.error,detail:res.detail}),"err");
+  setState({messages:[],warnings:[{code:res.error,detail:res.detail}],ouis:[],packs:0,skipped:0},"none");
+  return;
+ }
+ const parsed=parseBytes(res.bytes);
+ const isSample=sampleHex!==null&&bytesToHex(res.bytes)===sampleHex;
+ setState(parsed,isSample?"sample":"user");
+ if(parsed.messages.length)setInMsg({kind:"verdict"});
+ else setInMsg({kind:"nowarn",warnings:parsed.warnings});
+ logEvent(verdictText(),parsed.messages.length?"ok":"err");
+ }catch(err){
+  setInMsg({kind:"text",ar:"فشل الفكّ بصراحة: "+String(err&&err.message||err),en:"Decode failed honestly: "+String(err&&err.message||err)});
+  logEvent(String(err),"err");
+ }
+}
+$("#decodeBtn").addEventListener("click",decodeFromText);
+$("#uploadBtn").addEventListener("click",()=>$("#fileInput").click());
+$("#fileInput").addEventListener("change",async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  if(file.size>MAX_INPUT){setInMsg({kind:"warn",code:"toolarge"});logEvent(warnText({code:"toolarge"}),"err");return}
+  if(/\.bin$/i.test(file.name)){
+   const buf=new Uint8Array(await file.arrayBuffer());
+   const parsed=parseBytes(buf);
+   const isSample=sampleHex!==null&&bytesToHex(buf)===sampleHex;
+   setState(parsed,isSample?"sample":"user");
+   $("#inputText").value=bytesToHex(buf);
+   setInMsg({kind:"file",name:file.name});
+   logEvent(file.name+" — "+verdictText(),parsed.messages.length?"ok":"err");
+  }else{
+   $("#inputText").value=await file.text();decodeFromText();
+  }
+ }catch(err){setInMsg({kind:"text",ar:String(err),en:String(err)});logEvent(String(err),"err")}
+ finally{e.target.value=""}
+});
+$("#sampleBtn").addEventListener("click",()=>{
+ const bytes=samplePackBytes(Date.now());
+ sampleHex=bytesToHex(bytes);
+ $("#inputText").value=sampleHex;
+ const parsed=parseBytes(bytes);setState(parsed,"sample");
+ setInMsg({kind:"verdict"});
+ logEvent(L[lang].sampleSrc,"ok");
+});
+$("#clearBtn").addEventListener("click",()=>{
+ $("#inputText").value="";setInMsg(null);setExpMsg(null);sampleHex=null;
+ remoteHistory.length=0;
+ setState({messages:[],warnings:[],ouis:[],packs:0,skipped:0},"none");
+ logEvent(lang==="ar"?"مُسحت البيانات":"Data cleared");
+});
+function download(name,content,type){
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([content],{type:type}));a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+$("#expJsonBtn").addEventListener("click",()=>{
+ if(!state.messages.length){setExpMsg({kind:"text",ar:L.ar.none,en:L.en.none});return}
+ const a=state.analysis;
+ download("remote-id-decoded.json",JSON.stringify({exportedAt:new Date().toISOString(),source:state.source,packs:state.packs,skipped:state.skipped,ouis:state.ouis,warnings:state.warnings,
+  analysis:{total:a.total,byType:a.byType,uniqueIds:a.uniqueIds,fixCount:a.fixCount,completeness:a.completeness,opDist:a.opDist,maxHeight:a.maxHeight,maxSpeed:a.maxSpeed,trackDist:a.trackDist,duration:a.duration,segAvgSpeed:a.segAvgSpeed,segWarnings:a.segWarnings,warnCount:a.warnCount},
+  messages:state.messages},null,2),"application/json");
+ setExpMsg({kind:"text",ar:"remote-id-decoded.json ✓",en:"remote-id-decoded.json ✓"});logEvent("JSON ✓","ok");
+});
+$("#expCsvBtn").addEventListener("click",()=>{
+ if(!state.messages.length){setExpMsg({kind:"text",ar:L.ar.none,en:L.en.none});return}
+ download("remote-id-decoded.csv",buildCsv(state.messages,state.source),"text/csv;charset=utf-8");
+ setExpMsg({kind:"text",ar:"remote-id-decoded.csv ✓",en:"remote-id-decoded.csv ✓"});logEvent("CSV ✓","ok");
+});
+$("#copyBtn").addEventListener("click",async()=>{
+ if(!state.messages.length){setExpMsg({kind:"text",ar:L.ar.none,en:L.en.none});return}
+ const txt=(state.source==="sample"?L[lang].sampleSrc+" — ":"")+verdictText();
+ try{await navigator.clipboard.writeText(txt);setExpMsg({kind:"text",ar:"✓ "+txt,en:"✓ "+txt});logEvent(lang==="ar"?"نُسخ الملخص":"Summary copied","ok")}
+ catch(e){setExpMsg({kind:"warn",code:"copyfailed"});logEvent(warnText({code:"copyfailed"}),"err")}
+});
+$("#langBtn").addEventListener("click",()=>{lang=lang==="ar"?"en":"ar";remoteHistory.length=0;render();sabGreet(true)});
+
+/* Sabouna AI */
+const remoteHistory=[];let sabSending=false;
+function addMsg(txt,who){
+ const el=document.createElement("div");el.className="msg "+who;el.textContent=txt;
+ const box=$("#sabMsgs");box.appendChild(el);
+ while(box.children.length>60)box.firstChild.remove();
+ box.scrollTop=box.scrollHeight;return el;
+}
+function sabGreet(reset){
+ if(reset)$("#sabMsgs").innerHTML="";
+ addMsg(L[lang].sabHello,"bot");
+}
+const CHIPS={ar:["شنو آخر موقع وحالة؟","كم رسالة وتنبيه؟","شنو تعني أنواع الرسائل؟","شلون أستخدم الاستوديو؟"],
+en:["Latest position & status?","How many messages & warnings?","What do message types mean?","How do I use this studio?"]};
+function renderChips(){
+ $("#sabChips").innerHTML=CHIPS[lang].map(c=>'<button class="chip" type="button">'+esc(c)+"</button>").join("");
+ document.querySelectorAll("#sabChips .chip").forEach(b=>b.addEventListener("click",()=>{ $("#sabInput").value=b.textContent;sendSab(); }));
+}
+function localAnswer(q){
+ const intent=matchSabounaIntent(q);if(!intent)return null;
+ const a=state.analysis,ar=lang==="ar",ms=state.messages;
+ if(intent==="whatis")return ar?"هذا استوديو فكّ بثّ Remote ID: يفكّ رسائل ASTM F3411 (25 بايت) من hex/base64/ملف — هوية، موقع، مشغّل، مسار واكتمال. الفكّ واللقطة محليان؛ الأسئلة العامة لصابونة تُرسل لخدمتها، وأسئلة بياناتك محلية ولا تُرسل."
+  :"This is a Remote ID broadcast decoder studio: it decodes ASTM F3411 25-byte messages from hex/base64/file — identity, position, operator, track, completeness. Decoding and your capture stay local; general Sabouna questions go to her service, data questions stay local and are never sent.";
+ if(intent==="howto")return ar?"الصق hex (مسافات/نقطتان/0x) أو base64 أو ارفع .txt/.hex/.bin ثم اضغط «فكّ البثّ». الحزم المضمّنة والرسائل المستقلة المختلطة تُفكّ معاً. الصفحة لا تلتقط راديو بنفسها — اللقطة من مستقبِل/Wireshark/تطبيق OpenDroneID."
+  :"Paste hex (spaces/colons/0x), base64, or upload .txt/.hex/.bin, then press Decode. Embedded packs and mixed standalone messages decode together. The page captures no radio itself — captures come from a receiver/Wireshark/OpenDroneID app.";
+ if(intent==="completeness")return ar?"الاكتمال محسوب من حضور صالح فعلي {هوية غير فارغة، موقع صالح، موقع مشغّل صالح، هوية مشغّل} وهو "+a.completeness+"% حالياً — ليس شهادة قانونية."
+  :"Completeness counts valid presence {non-blank ID, valid fix, valid operator position, operator ID}: "+a.completeness+"% now — not legal certification.";
+ if(intent==="ids"){
+  const basics=ms.filter(m=>m.type===0).map(m=>m.fields.uasIdTrimmed).filter(Boolean);
+  const ops=ms.filter(m=>m.type===5).map(m=>m.fields.operatorIdTrimmed).filter(Boolean);
+  return ar?"هويات UAS المفكوكة: "+(basics.join(", ")||"لا شيء بعد")+"؛ هويات المشغّل: "+(ops.join(", ")||"لا شيء بعد")+"."
+           :"Decoded UAS IDs: "+(basics.join(", ")||"none yet")+"; operator IDs: "+(ops.join(", ")||"none yet")+".";
+ }
+ if(intent==="operatorpos"){
+  const sys=a.latestValidSys;
+  if(!sys)return ar?"لا موقع مشغّل صالح مفكوك بعد (يلزم خط عرض ضمن ±90 وطول ضمن ±180).":"No valid operator position decoded yet (needs latitude within ±90 and longitude within ±180).";
+  return (ar?"موقع المشغّل: " :"Operator position: ")+fmt(sys.fields.operatorLat,7)+", "+fmt(sys.fields.operatorLon,7)+
+   (ar?"، المسافة عن آخر موقع صالح: ":", distance from latest valid fix: ")+fmt(a.opDist,1)+" m.";
+ }
+ if(intent==="emergency")return ar?"الطوارئ تعني أن المسيّرة تُبلّغ حالة طارئة (حالة Location=3 أو Self-ID نوع 1)؛ عطل Remote ID (حالة 4) يعني نظام التعريف نفسه معطّل. حالياً: طوارئ Location ×"+a.emergency+"، طوارئ Self-ID "+(a.selfIdEmergency?"نعم":"لا")+"، عطل RID "+(a.ridFailure?"نعم":"لا")+"."
+  :"Emergency means the drone reports an emergency (Location status 3 or Self-ID type 1); Remote ID failure (status 4) means the identification system itself failed. Now: Location emergency ×"+a.emergency+", Self-ID emergency "+(a.selfIdEmergency?"yes":"no")+", RID failure "+(a.ridFailure?"yes":"no")+".";
+ if(intent==="speedheight"){
+  const f=a.latestFix?a.latestFix.fields:(a.latestLoc?a.latestLoc.fields:null);
+  if(!f)return ar?"لا رسالة Location بعد.":"No Location message yet.";
+  return (ar?"أحدث سرعة أفقية ":"Latest horizontal speed ")+fmt(f.speedH,2)+" m/s"+(ar?"، علو ":" , height ")+fmt(f.height,1)+" m"+
+   (ar?"، أقصى سرعة ":" , max speed ")+fmt(a.maxSpeed,2)+" m/s"+(ar?"، أقصى علو ":" , max height ")+fmt(a.maxHeight,1)+" m.";
+ }
+ if(intent==="position"){
+  if(!a.latestLoc)return ar?"لا رسالة Location مفكوكة بعد — الصق لقطة أو جرّب العيّنة الاصطناعية.":"No Location message decoded yet — paste a capture or try the synthetic sample.";
+  const f=a.latestFix?a.latestFix.fields:null,st=a.latestLoc.fields;
+  return (ar?"آخر حالة: ":"Latest status: ")+enumName("status",st.status)+
+   (ar?"، آخر موقع صالح: ":", latest valid position: ")+(f?fmt(f.lat,7)+", "+fmt(f.lon,7):"—")+
+   (ar?"، العلو: ":", height: ")+fmt(st.height,1)+" m"+(ar?"، السرعة: ":", speed: ")+fmt(st.speedH,2)+" m/s"+
+   (ar?"، الاتجاه: ":", direction: ")+fmt(f?f.direction:st.direction,0)+"°"+
+   (ar?"، مسافة المشغّل: ":", operator distance: ")+fmt(a.opDist,1)+" m.";
+ }
+ if(intent==="counts"){
+  const warns=state.warnings.concat(a.segWarnings||[],ms.flatMap(m=>m.warnings)).slice(0,6).map(warnText).join("؛ ");
+  return verdictText()+(warns?(ar?" أبرز التنبيهات: ":" Top warnings: ")+warns:"");
+ }
+ if(intent==="types")return ar?"الأنواع: 0 هوية أساسية، 1 موقع/اتجاه/سرعة، 2 مصادقة (hex فقط)، 3 هوية ذاتية نصية، 4 نظام (موقع المشغّل)، 5 هوية المشغّل، 15 حزمة رسائل."
+  :"Types: 0 Basic ID, 1 Location/vector/speed, 2 Authentication (hex only), 3 Self-ID text, 4 System (operator position), 5 Operator ID, 15 Message Pack.";
+ if(intent==="sample")return ar?"العيّنة بايتات اصطناعية مولّدة داخل الصفحة للتجربة فقط، ليست لقطة حقيقية أبداً."
+  :"The sample is synthetic bytes generated in-page for trying only, never a real capture.";
+ return null;
+}
+async function sendSab(){
+ if(sabSending)return;
+ const input=$("#sabInput"),q=input.value.trim();if(!q)return;
+ input.value="";addMsg(q,"me");
+ const local=localAnswer(q);
+ if(local){addMsg(local,"bot");return} // local Q&A never enters remote history
+ sabSending=true;$("#sabSend").disabled=true;
+ const typing=addMsg(lang==="ar"?"صابونة تفكّر…":"Sabouna is thinking…","bot typing");
+ const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),20000);
+ try{
+  const res=await fetch("https://sabouna-ai-production.up.railway.app/api/assistant/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:ctrl.signal,
+   body:JSON.stringify({message:q,project:"drone-remote-id-decoder",lang:lang,history:remoteHistory.slice(-10)})});
+  const data=await res.json().catch(()=>({}));
+  typing.remove();
+  if(res.ok&&typeof data.reply==="string"&&data.reply){addMsg(data.reply,"bot");
+   remoteHistory.push({role:"user",content:q},{role:"assistant",content:data.reply});
+   while(remoteHistory.length>20)remoteHistory.shift();}
+  else addMsg(typeof data.error==="string"&&data.error?data.error:(lang==="ar"?"خدمة صابونة العامة غير متاحة حالياً — اسألني عن رسائلك وموقعك وتنبيهاتك وسأجيب محلياً.":"Sabouna's general service is unavailable right now — ask me about your messages, position or warnings and I'll answer locally."),"bot");
+ }catch(_){typing.remove();addMsg(lang==="ar"?"تعذّر الوصول لخدمة صابونة العامة حالياً (أو انتهت المهلة) — أسئلة المشروع وبياناتك أجيبها محلياً فوراً.":"Couldn't reach Sabouna's general service right now (or it timed out) — project and data questions I answer locally instantly.","bot")}
+ finally{clearTimeout(timer);sabSending=false;$("#sabSend").disabled=false}
+}
+$("#sabSend").addEventListener("click",sendSab);
+$("#sabInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendSab()});
+const sabBtn=$("#sabBtn"),sabPanel=$("#sabPanel");
+sabBtn.addEventListener("click",()=>{
+ if(!sabPanel.hidden){closeSab();return}
+ sabPanel.hidden=false;sabBtn.setAttribute("aria-expanded","true");
+ if(!$("#sabMsgs").children.length)sabGreet(false);
+});
+function closeSab(){if(sabPanel.hidden)return;sabPanel.classList.add("closing");
+ setTimeout(()=>{sabPanel.hidden=true;sabPanel.classList.remove("closing")},220);
+ sabBtn.setAttribute("aria-expanded","false")}
+$("#sabClose").addEventListener("click",closeSab);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSab()});
+let sabRect=null,eyeTick=false;
+const reducedMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function moveEyes(e){
+ if(reducedMotion||eyeTick)return;eyeTick=true;
+ requestAnimationFrame(()=>{eyeTick=false;
+  if(!sabRect)sabRect=sabBtn.getBoundingClientRect();
+  const cx=sabRect.left+sabRect.width/2,cy=sabRect.top+sabRect.height/2;
+  const dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy)||1;
+  const mx=Math.max(-3.5,Math.min(3.5,dx/d*3.5)),my=Math.max(-3,Math.min(3,dy/d*3));
+  document.querySelectorAll("#sabBtn .pupil").forEach(p=>p.style.transform="translate("+mx+"px,"+my+"px)");
+ });
+}
+document.addEventListener("pointermove",moveEyes,{passive:true});
+document.addEventListener("pointerdown",moveEyes,{passive:true});
+window.addEventListener("resize",()=>{sabRect=null},{passive:true});
+window.addEventListener("scroll",()=>{sabRect=null},{passive:true});
+render();
+logEvent(lang==="ar"?"الاستوديو جاهز — الصق لقطة أو جرّب العيّنة الاصطناعية":"Studio ready — paste a capture or try the synthetic sample","ok");
+</script>
+</body>
+</html>
