@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>استوديو فكّ بثّ هوية المسيّرات Remote ID | Drone Remote ID Broadcast Decoder Studio — المبرمج مرتضى</title>
-<meta name="description" content="فكّ رسائل ASTM F3411 / Open Drone ID الحقيقية (25 بايت) من hex أو base64 أو ملف: هوية، موقع، مشغّل، خريطة ومسار وفحص اكتمال البث. Decode real ASTM F3411 Remote ID broadcasts locally. Programmer Mortada.">
+<title>استوديو فكّ بثّ هوية المسيّرات Remote ID | Drone Remote ID Broadcast Decoder Studio — المطور مرتضى</title>
+<meta name="description" content="فكّ رسائل ASTM F3411 / Open Drone ID الحقيقية (25 بايت) من hex أو base64 أو ملف: هوية، موقع، مشغّل، خريطة ومسار وفحص اكتمال البث. Decode real ASTM F3411 Remote ID broadcasts locally. Developer Mortada.">
 <style>
 :root{--bg:#050b14;--bg2:#0a1626;--glass:rgba(255,255,255,.055);--glass2:rgba(255,255,255,.09);--line:rgba(255,255,255,.14);--txt:#eaf6ff;--mut:#a8c4da;--acc:#22d3ee;--acc2:#818cf8;--green:#34d399;--amber:#fbbf24;--red:#fb3b57;--r:20px;--sh:0 18px 50px rgba(0,0,0,.5)}
 *{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
@@ -617,7 +617,7 @@ inLbl:"الصق hex أو base64 هنا",fmtLbl:"صيغة الإدخال",decode:
 expTitle:"تصدير النتائج المفكوكة",expJson:"⬇ JSON",expCsv:"⬇ CSV",copy:"📋 نسخ ملخص",
 compTitle:"فحص اكتمال البثّ",compHint:"فحص اكتمال بثّ محسوب من بياناتك — ليس شهادة قانونية ولا إثبات مطابقة تنظيمية.",
 logTitle:"سجل الأحداث",msgTitle:"الرسائل المفكوكة حقلًا بحقل",msgHint:"كل حقل محسوب من البايتات كما في ASTM F3411، مع hex الخام والتنبيهات. النصوص القادمة من البايتات مُهرَّبة بأمان.",
-credit:"المبرمج مرتضى / Programmer Mortada — هندسة طائرات مسيّرة",contact:"تواصل: ",
+credit:"المطور مرتضى / Developer Mortada — هندسة طائرات مسيّرة",contact:"تواصل: ",
 sabSub:"مساعد Remote ID — اسألني عن بياناتك",sabPh:"اسأل صابونة…",send:"إرسال",
 sabHello:"أهلاً! أنا صابونة AI 🔴 اسألني عن رسائلك المفكوكة، آخر موقع وحالة، التنبيهات، معنى كل نوع رسالة، أو أي سؤال عام.",
 stats:["مسافة المسار (م)","مدة المسار (ث)","متوسط سرعة مقاطع GPS (م/ث)","أقصى سرعة مقاطع (م/ث)","متوسط السرعة المُبلَّغة (م/ث)","حزم Message Pack","نمط بايت OUI واي‑فاي (سياق فقط)","بايتات متخطاة"],
@@ -640,7 +640,7 @@ inLbl:"Paste hex or base64 here",fmtLbl:"Input format",decode:"🔓 Decode broad
 expTitle:"Export decoded results",expJson:"⬇ JSON",expCsv:"⬇ CSV",copy:"📋 Copy summary",
 compTitle:"Broadcast completeness check",compHint:"A completeness check computed from your data — not legal certification or regulatory proof.",
 logTitle:"Event log",msgTitle:"Decoded messages, field by field",msgHint:"Every field computed from the bytes per ASTM F3411, with raw hex and warnings. Text from bytes is safely escaped.",
-credit:"المبرمج مرتضى / Programmer Mortada — Drone Engineering",contact:"Contact: ",
+credit:"المطور مرتضى / Developer Mortada — Drone Engineering",contact:"Contact: ",
 sabSub:"Remote ID assistant — ask about your data",sabPh:"Ask Sabouna…",send:"Send",
 sabHello:"Hi! I'm Sabouna AI 🔴 Ask me about your decoded messages, latest position/status, warnings, what each message type means, or anything general.",
 stats:["Track distance (m)","Track duration (s)","GPS segment avg speed (m/s)","Segment max speed (m/s)","Reported avg speed (m/s)","Message Packs","Wi‑Fi OUI byte-pattern (context only)","Skipped bytes"],
@@ -725,7 +725,7 @@ function setState(res,source){
 function render(){
  const t=L[lang],a=state.analysis;
  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
- document.title=t.title+" | "+(lang==="ar"?"المبرمج مرتضى":"Programmer Mortada");
+ document.title=t.title+" | "+(lang==="ar"?"المطور مرتضى":"Developer Mortada");
  $("#liveDot").className="liveDot"+(state.source==="user"&&a.total?" on":"");
  const fmtSelEl=$("#fmtSel");fmtSelEl.options[0].textContent=lang==="ar"?"تلقائي":"Auto";fmtSelEl.options[1].textContent="Hex";fmtSelEl.options[2].textContent="Base64";
  $("#sabBtn").setAttribute("aria-label",lang==="ar"?"صابونة AI":"Sabouna AI");$("#sabPanel").setAttribute("aria-label",lang==="ar"?"صابونة AI":"Sabouna AI");$("#sabInput").setAttribute("aria-label",lang==="ar"?"اسأل صابونة AI":"Ask Sabouna AI");$("#sabClose").setAttribute("aria-label",lang==="ar"?"إغلاق":"Close");

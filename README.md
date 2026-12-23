@@ -1,6 +1,6 @@
 # استوديو فكّ بثّ هوية المسيّرات Remote ID | Drone Remote ID Broadcast Decoder Studio
 
-**المبرمج مرتضى / Programmer Mortada**
+**المطور مرتضى / Developer Mortada**
 
 🔗 المعاينة / Preview: https://murtaza-omr.github.io/drone-remote-id-decoder/
 
@@ -46,4 +46,4 @@ A real decoder for **ASTM F3411 / Open Drone ID** messages (25 bytes each) broad
 - Phone: [+17633422732](tel:+17633422732)
 - Phone: [+447576061496](tel:+447576061496)
 
-**المبرمج مرتضى / Programmer Mortada**
+**المطور مرتضى / Developer Mortada**
